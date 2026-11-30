@@ -33,20 +33,22 @@ class SecureStorageService {
 
   Future<void> _write(String key, String value) async {
     _memoryFallback[key] = value;
-    if (_useMemoryOnly || _secureStorage == null) return;
+    final storage = _secureStorage;
+    if (_useMemoryOnly || storage == null) return;
     try {
-      await _secureStorage.write(key: key, value: value);
+      await storage.write(key: key, value: value);
     } catch (_) {
       // Fallback seguro en memoria cuando se ejecuta en entorno de test o sin keyring
     }
   }
 
   Future<String?> _read(String key) async {
-    if (_useMemoryOnly || _secureStorage == null) {
+    final storage = _secureStorage;
+    if (_useMemoryOnly || storage == null) {
       return _memoryFallback[key];
     }
     try {
-      final val = await _secureStorage.read(key: key);
+      final val = await storage.read(key: key);
       if (val != null) {
         _memoryFallback[key] = val;
         return val;
@@ -59,9 +61,10 @@ class SecureStorageService {
 
   Future<void> _delete(String key) async {
     _memoryFallback.remove(key);
-    if (_useMemoryOnly || _secureStorage == null) return;
+    final storage = _secureStorage;
+    if (_useMemoryOnly || storage == null) return;
     try {
-      await _secureStorage.delete(key: key);
+      await storage.delete(key: key);
     } catch (_) {}
   }
 

@@ -366,7 +366,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
                         child: ListView.separated(
                           scrollDirection: Axis.horizontal,
                           itemCount: catalog.carriers.length,
-                          separatorBuilder: (_, _) => const SizedBox(width: 6),
+                          separatorBuilder: (_, __) => const SizedBox(width: 6),
                           itemBuilder: (context, index) {
                             final carrier = catalog.carriers[index];
                             final isSelected =
@@ -403,7 +403,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
                         child: ListView.separated(
                           scrollDirection: Axis.horizontal,
                           itemCount: catalog.rechargeAmounts.length,
-                          separatorBuilder: (_, _) => const SizedBox(width: 6),
+                          separatorBuilder: (_, __) => const SizedBox(width: 6),
                           itemBuilder: (context, index) {
                             final amount = catalog.rechargeAmounts[index];
                             final label =
@@ -428,7 +428,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
                     itemCount: catalog.serviceCategories.length,
-                    separatorBuilder: (_, _) => const SizedBox(width: 8),
+                    separatorBuilder: (_, __) => const SizedBox(width: 8),
                     itemBuilder: (context, index) {
                       final category = catalog.serviceCategories[index];
                       final isSelected = catalog.selectedCategory == category;

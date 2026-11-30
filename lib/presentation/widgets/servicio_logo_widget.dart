@@ -63,7 +63,7 @@ class ServicioLogoWidget extends StatelessWidget {
                   ),
                 );
               },
-              errorBuilder: (_, _, _) => _buildFallback(initials),
+              errorBuilder: (_, __, ___) => _buildFallback(initials),
             )
           : _buildFallback(initials),
     );

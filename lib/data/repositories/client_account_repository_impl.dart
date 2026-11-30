@@ -64,7 +64,7 @@ class ClientAccountRepositoryImpl implements ClientAccountRepository {
     final response = await dioClient.post(
       ApiEndpoints.cuentasBuscar,
       body: {
-        'clienteId': ?clienteId,
+        if (clienteId != null) 'clienteId': clienteId,
         'pagina': 0,
         'tamano': 20,
       },

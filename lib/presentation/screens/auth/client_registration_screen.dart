@@ -980,7 +980,7 @@ class _ClientRegistrationScreenState extends State<ClientRegistrationScreen> {
                                         const EdgeInsets.symmetric(vertical: 4),
                                     shrinkWrap: true,
                                     itemCount: options.length,
-                                    separatorBuilder: (_, _) =>
+                                    separatorBuilder: (_, __) =>
                                         const Divider(height: 1),
                                     itemBuilder: (context, index) {
                                       final opt = options.elementAt(index);
@@ -1071,7 +1071,7 @@ class _ClientRegistrationScreenState extends State<ClientRegistrationScreen> {
                                         const EdgeInsets.symmetric(vertical: 4),
                                     shrinkWrap: true,
                                     itemCount: options.length,
-                                    separatorBuilder: (_, _) =>
+                                    separatorBuilder: (_, __) =>
                                         const Divider(height: 1),
                                     itemBuilder: (context, index) {
                                       final opt = options.elementAt(index);
