@@ -246,27 +246,54 @@ class _HistoryScreenState extends State<HistoryScreen> {
             ? _dateFormat.format(item.fechaCreacion!)
             : 'Fecha registrada';
 
+        final isMobile = MediaQuery.of(context).size.width < 600;
+
         return Card(
           child: InkWell(
             borderRadius: BorderRadius.circular(16),
             onTap: () => _openOperationDetail(item),
             child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                children: [
-                  ServicioLogoWidget(
-                    idServicio: item.idServicio,
-                    nombreServicio: item.nombreServicio,
-                    fallbackLogoUrl: item.logoUrl,
-                    size: 50,
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
+              padding: EdgeInsets.all(isMobile ? 12 : 16),
+              child: isMobile
+                  ? Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
                           children: [
+                            ServicioLogoWidget(
+                              idServicio: item.idServicio,
+                              nombreServicio: item.nombreServicio,
+                              fallbackLogoUrl: item.logoUrl,
+                              size: 40,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '${item.nombreProducto} • ${item.nombreServicio}',
+                                    style: const TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w800,
+                                      color: AppTheme.textPrimary,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    dateStr,
+                                    style: const TextStyle(
+                                      fontSize: 11.5,
+                                      color: AppTheme.textSecondary,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
                             Container(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 8,
@@ -289,61 +316,152 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                 ),
                               ),
                             ),
-                            const SizedBox(width: 8),
+                          ],
+                        ),
+                        const Divider(height: 16),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
                             Expanded(
-                              child: Text(
-                                dateStr,
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  color: AppTheme.textSecondary,
-                                  fontWeight: FontWeight.w500,
-                                ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Ref: ${item.referencia}',
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: AppTheme.textSecondary,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  Text(
+                                    'Folio: ${item.folioProveedor ?? item.folio}',
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      color: Color(0xFF94A3B8),
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ],
                               ),
+                            ),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  '${_currencyFormat.format(item.monto)} MXN',
+                                  style: const TextStyle(
+                                    fontSize: 15.5,
+                                    fontWeight: FontWeight.w900,
+                                    color: AppTheme.royalBlue,
+                                  ),
+                                ),
+                                const SizedBox(width: 2),
+                                const Icon(
+                                  Icons.chevron_right_rounded,
+                                  color: AppTheme.royalBlue,
+                                  size: 20,
+                                ),
+                              ],
                             ),
                           ],
                         ),
-                        const SizedBox(height: 6),
-                        Text(
-                          '${item.nombreProducto} • ${item.nombreServicio}',
-                          style: const TextStyle(
-                            fontSize: 15.5,
-                            fontWeight: FontWeight.w800,
-                            color: AppTheme.textPrimary,
+                      ],
+                    )
+                  : Row(
+                      children: [
+                        ServicioLogoWidget(
+                          idServicio: item.idServicio,
+                          nombreServicio: item.nombreServicio,
+                          fallbackLogoUrl: item.logoUrl,
+                          size: 50,
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: item.isExitosa
+                                          ? const Color(0xFFECFDF5)
+                                          : const Color(0xFFFEF2F2),
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                    child: Text(
+                                      item.estado.toUpperCase(),
+                                      style: TextStyle(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w800,
+                                        color: item.isExitosa
+                                            ? AppTheme.emeraldSuccess
+                                            : AppTheme.crimsonError,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      dateStr,
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        color: AppTheme.textSecondary,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                '${item.nombreProducto} • ${item.nombreServicio}',
+                                style: const TextStyle(
+                                  fontSize: 15.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppTheme.textPrimary,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                'Referencia: ${item.referencia}  |  Folio: ${item.folioProveedor ?? item.folio}',
+                                style: const TextStyle(
+                                  fontSize: 12.5,
+                                  color: AppTheme.textSecondary,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Referencia: ${item.referencia}  |  Folio: ${item.folioProveedor ?? item.folio}',
-                          style: const TextStyle(
-                            fontSize: 12.5,
-                            color: AppTheme.textSecondary,
-                          ),
+                        const SizedBox(width: 12),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text(
+                              '${_currencyFormat.format(item.monto)} MXN',
+                              style: const TextStyle(
+                                fontSize: 16.5,
+                                fontWeight: FontWeight.w900,
+                                color: AppTheme.royalBlue,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            TextButton.icon(
+                              onPressed: () => _openOperationDetail(item),
+                              icon: const Icon(Icons.visibility_outlined, size: 16),
+                              label: const Text('Ver Detalle'),
+                            ),
+                          ],
                         ),
                       ],
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(
-                        '${_currencyFormat.format(item.monto)} MXN',
-                        style: const TextStyle(
-                          fontSize: 16.5,
-                          fontWeight: FontWeight.w900,
-                          color: AppTheme.royalBlue,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      TextButton.icon(
-                        onPressed: () => _openOperationDetail(item),
-                        icon: const Icon(Icons.visibility_outlined, size: 16),
-                        label: const Text('Ver Detalle'),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
             ),
           ),
         );

@@ -77,6 +77,9 @@ class PurchaseProvider extends ChangeNotifier {
   bool get isCheckingStatus => _isCheckingStatus;
   String? get errorMessage => _errorMessage;
 
+  double _monto = 0.0;
+  double get monto => _monto;
+
   /// Inicia una nueva intención de compra para un producto del catálogo,
   /// generando su identificador único de idempotencia (`idempotencyKey`).
   void startNewPurchaseIntent({
@@ -84,6 +87,7 @@ class PurchaseProvider extends ChangeNotifier {
     String? defaultNumeroCuenta,
   }) {
     _selectedProduct = product;
+    _monto = product.precio;
     _currentIdempotencyKey = 'tx-gp-${const Uuid().v4()}';
     _numeroCuenta = defaultNumeroCuenta ?? '';
     _referencia = '';
@@ -105,6 +109,7 @@ class PurchaseProvider extends ChangeNotifier {
     required String referencia,
     required String pin,
     String? upc,
+    double? customMonto,
   }) async {
     if (_isSubmitting || _selectedProduct == null) return false;
     _isSubmitting = true;
@@ -113,13 +118,18 @@ class PurchaseProvider extends ChangeNotifier {
     _referencia = referencia.trim();
     _pin = pin;
     _customUpc = upc != null && upc.trim().isNotEmpty ? upc.trim() : null;
+    if (_selectedProduct!.precio > 0) {
+      _monto = _selectedProduct!.precio;
+    } else if (customMonto != null && customMonto > 0) {
+      _monto = customMonto;
+    }
     notifyListeners();
 
     try {
       final challenge = await _verify2faUseCase.requestChallenge(
         proposito: 'PAGO_SERVICIO',
         operacionId: _currentIdempotencyKey,
-        monto: _selectedProduct!.precio,
+        monto: _monto,
       );
       _paymentOtpChallenge = challenge;
       _stage = PurchaseStage.awaiting2faOtp;
@@ -214,7 +224,7 @@ class PurchaseProvider extends ChangeNotifier {
       numeroCuenta: _numeroCuenta,
       idServicio: product.idServicio,
       idProducto: product.idProducto,
-      monto: product.precio,
+      monto: _monto > 0 ? _monto : product.precio,
       idDistribuidor: appConfig.distribuidorId,
       referencia: _referencia,
       bandera: product.banderaOperativa,

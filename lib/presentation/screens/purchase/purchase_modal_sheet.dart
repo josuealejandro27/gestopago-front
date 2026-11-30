@@ -41,6 +41,7 @@ class _PurchaseModalSheetState extends State<PurchaseModalSheet> {
   final _referenciaCtrl = TextEditingController();
   final _pinCtrl = TextEditingController();
   final _otpCtrl = TextEditingController();
+  final _montoCtrl = TextEditingController(text: '10.00');
 
   bool _obscurePin = true;
   final _currencyFormat = NumberFormat.currency(locale: 'es_MX', symbol: '\$');
@@ -57,6 +58,9 @@ class _PurchaseModalSheetState extends State<PurchaseModalSheet> {
                 ? auth.cuentas.where((c) => c.is16NumericDigits).first.numeroCuenta
                 : ''));
     _cuentaCtrl = TextEditingController(text: cuentaDefault);
+    if ((purchase.selectedProduct?.precio ?? 0) > 0) {
+      _montoCtrl.text = purchase.selectedProduct!.precio.toStringAsFixed(2);
+    }
   }
 
   @override
@@ -65,6 +69,7 @@ class _PurchaseModalSheetState extends State<PurchaseModalSheet> {
     _referenciaCtrl.dispose();
     _pinCtrl.dispose();
     _otpCtrl.dispose();
+    _montoCtrl.dispose();
     super.dispose();
   }
 
@@ -73,11 +78,16 @@ class _PurchaseModalSheetState extends State<PurchaseModalSheet> {
     if (!_formKey.currentState!.validate()) return;
 
     final purchase = context.read<PurchaseProvider>();
+    final customMonto = (purchase.selectedProduct?.precio ?? 0) <= 0
+        ? double.tryParse(_montoCtrl.text.trim())
+        : null;
+
     await purchase.initiatePurchase2faChallenge(
       numeroCuenta: _cuentaCtrl.text.trim(),
       referencia: _referenciaCtrl.text.trim(),
       pin: _pinCtrl.text,
       upc: null,
+      customMonto: customMonto,
     );
   }
 
@@ -267,7 +277,9 @@ class _PurchaseModalSheetState extends State<PurchaseModalSheet> {
                             ),
                           ),
                           Text(
-                            '${product.servicio} • ${_currencyFormat.format(product.precio)} MXN',
+                            product.precio > 0
+                                ? '${product.servicio} • ${_currencyFormat.format(product.precio)} MXN'
+                                : '${product.servicio} • Monto Variable',
                             style: const TextStyle(
                               fontSize: 13.5,
                               fontWeight: FontWeight.w700,
@@ -440,6 +452,35 @@ class _PurchaseModalSheetState extends State<PurchaseModalSheet> {
           ],
           const SizedBox(height: 14),
 
+          if (product.precio <= 0) ...[
+            TextFormField(
+              key: const Key('purchase_monto_field'),
+              controller: _montoCtrl,
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(RegExp(r'^\d+\.?\d{0,2}')),
+              ],
+              decoration: const InputDecoration(
+                labelText: 'Monto a Pagar (MXN) *',
+                hintText: 'Ej. 150.00',
+                prefixIcon: Icon(Icons.attach_money_rounded),
+                helperText: 'Ingresa el monto del recibo o servicio a liquidar.',
+              ),
+              validator: (val) {
+                if (val == null || val.trim().isEmpty) {
+                  return 'El monto es obligatorio para este servicio';
+                }
+                final m = double.tryParse(val.trim());
+                if (m == null || m <= 0) {
+                  return 'Ingresa un monto válido mayor a 0';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: 14),
+          ],
+
           TextFormField(
             key: const Key('purchase_pin_field'),
             controller: _pinCtrl,
@@ -533,7 +574,7 @@ class _PurchaseModalSheetState extends State<PurchaseModalSheet> {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Ingresa el código de 6 dígitos enviado a tu correo (${challenge?.correoDestino ?? "registrado"}) para autorizar el cargo de ${_currencyFormat.format(purchase.selectedProduct!.precio)} MXN a la referencia ${purchase.referencia}.',
+                  'Ingresa el código de 6 dígitos enviado a tu correo (${challenge?.correoDestino ?? "registrado"}) para autorizar el cargo de ${_currencyFormat.format(purchase.monto > 0 ? purchase.monto : purchase.selectedProduct!.precio)} MXN a la referencia ${purchase.referencia}.',
                   style: const TextStyle(
                     fontSize: 12.5,
                     color: AppTheme.textSecondary,
@@ -628,7 +669,7 @@ class _PurchaseModalSheetState extends State<PurchaseModalSheet> {
             cuentaCargoEnmascarada: purchase.numeroCuenta.length >= 4
                 ? '************${purchase.numeroCuenta.substring(purchase.numeroCuenta.length - 4)}'
                 : purchase.numeroCuenta,
-            monto: product?.precio ?? 0.0,
+            monto: purchase.monto > 0 ? purchase.monto : (product?.precio ?? 0.0),
             moneda: 'MXN',
             estado: 'RECHAZADA',
             nombreServicio: product?.servicio ?? 'Servicio GestoPago',

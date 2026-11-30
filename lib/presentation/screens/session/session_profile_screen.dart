@@ -462,7 +462,7 @@ class _SessionProfileScreenState extends State<SessionProfileScreen> {
                                 ),
                               ),
                               clipBehavior: Clip.antiAlias,
-                              child: ListTile(
+                              child: InkWell(
                                 onTap: () {
                                   if (isCancelada) {
                                     ScaffoldMessenger.of(context).showSnackBar(
@@ -488,75 +488,93 @@ class _SessionProfileScreenState extends State<SessionProfileScreen> {
                                   }
                                   auth.selectCuenta(cuenta);
                                 },
-                                leading: Icon(
-                                  Icons.credit_card_rounded,
-                                  color: isSelected
-                                      ? AppTheme.royalBlue
-                                      : isCancelada
-                                          ? const Color(0xFF94A3B8)
-                                          : isBloqueada
-                                              ? AppTheme.amberWarning
-                                              : AppTheme.textSecondary,
-                                ),
-                                title: Row(
-                                  children: [
-                                    Expanded(
-                                      child: Text(
-                                        'Cuenta: ${cuenta.numeroCuenta}',
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.w800,
-                                          fontSize: 14.5,
-                                          decoration: isCancelada
-                                              ? TextDecoration.lineThrough
-                                              : null,
-                                          color: isCancelada
-                                              ? const Color(0xFF94A3B8)
-                                              : null,
-                                        ),
-                                        overflow: TextOverflow.ellipsis,
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                    vertical: 12,
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Icon(
+                                            Icons.credit_card_rounded,
+                                            color: isSelected
+                                                ? AppTheme.royalBlue
+                                                : isCancelada
+                                                    ? const Color(0xFF94A3B8)
+                                                    : isBloqueada
+                                                        ? AppTheme.amberWarning
+                                                        : AppTheme.textSecondary,
+                                            size: 22,
+                                          ),
+                                          const SizedBox(width: 10),
+                                          Expanded(
+                                            child: Text(
+                                              'Cuenta: ${cuenta.numeroCuenta}',
+                                              style: TextStyle(
+                                                fontWeight: FontWeight.w800,
+                                                fontSize: 14.5,
+                                                decoration: isCancelada
+                                                    ? TextDecoration.lineThrough
+                                                    : null,
+                                                color: isCancelada
+                                                    ? const Color(0xFF94A3B8)
+                                                    : null,
+                                              ),
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          _buildStatusBadge(cuenta.estatus),
+                                        ],
                                       ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    _buildStatusBadge(cuenta.estatus),
-                                  ],
-                                ),
-                                subtitle: Text(
-                                  cuenta.is16NumericDigits
-                                      ? '16 dígitos numéricos'
-                                      : 'Formato alfanumérico',
-                                  style: const TextStyle(fontSize: 12),
-                                ),
-                                trailing: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      '${_currencyFormat.format(cuenta.saldo)} MXN',
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.w900,
-                                        fontSize: 15.5,
-                                        color: isCancelada
-                                            ? const Color(0xFF94A3B8)
-                                            : isBloqueada
-                                                ? AppTheme.amberWarning
-                                                : AppTheme.royalBlue,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 4),
-                                    if (!isCancelada)
-                                      PopupMenuButton<String>(
-                                        tooltip: 'Opciones de cuenta',
-                                        icon: const Icon(
-                                          Icons.more_vert_rounded,
-                                          size: 20,
-                                        ),
-                                        onSelected: (action) {
-                                          if (action == 'toggle') {
-                                            _toggleAccountStatus(cuenta);
-                                          } else if (action == 'delete') {
-                                            _confirmDeleteAccount(cuenta);
-                                          }
-                                        },
-                                        itemBuilder: (ctx) => [
+                                      const SizedBox(height: 8),
+                                      Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          Text(
+                                            cuenta.is16NumericDigits
+                                                ? '16 dígitos numéricos'
+                                                : 'Formato alfanumérico',
+                                            style: const TextStyle(
+                                              fontSize: 12,
+                                              color: AppTheme.textSecondary,
+                                            ),
+                                          ),
+                                          Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Text(
+                                                '${_currencyFormat.format(cuenta.saldo)} MXN',
+                                                style: TextStyle(
+                                                  fontWeight: FontWeight.w900,
+                                                  fontSize: 15.5,
+                                                  color: isCancelada
+                                                      ? const Color(0xFF94A3B8)
+                                                      : isBloqueada
+                                                          ? AppTheme.amberWarning
+                                                          : AppTheme.royalBlue,
+                                                ),
+                                              ),
+                                              if (!isCancelada) ...[
+                                                const SizedBox(width: 4),
+                                                PopupMenuButton<String>(
+                                                  tooltip: 'Opciones de cuenta',
+                                                  icon: const Icon(
+                                                    Icons.more_vert_rounded,
+                                                    size: 20,
+                                                  ),
+                                                  onSelected: (action) {
+                                                    if (action == 'toggle') {
+                                                      _toggleAccountStatus(cuenta);
+                                                    } else if (action == 'delete') {
+                                                      _confirmDeleteAccount(cuenta);
+                                                    }
+                                                  },
+                                                  itemBuilder: (ctx) => [
                                           PopupMenuItem(
                                             value: 'toggle',
                                             child: Row(
@@ -601,6 +619,12 @@ class _SessionProfileScreenState extends State<SessionProfileScreen> {
                                         ],
                                       ),
                                   ],
+                                ],
+                              ),
+                            ],
+                          ),
+                        ],
+                                  ),
                                 ),
                               ),
                             ),

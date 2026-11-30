@@ -26,7 +26,7 @@ class CatalogProvider extends ChangeNotifier {
 
   String _searchQuery = '';
   String _selectedCategory = 'Todos';
-  bool _onlyAvailable = true;
+  bool _onlyAvailable = false;
   int _currentPage = 0;
 
   int _selectedSection = 0; // 0: Recargas Telefónicas, 1: Pago de Servicios, 2: Todos

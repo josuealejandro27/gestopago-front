@@ -36,8 +36,8 @@ class ProductEntity extends Equatable {
     this.referenceImageUrl,
   });
 
-  /// Disponible para compra si está activo y tiene un precio válido mayor a 0.
-  bool get isDisponible => activo && precio > 0;
+  /// Disponible para compra si está activo en el catálogo oficial de MongoDB.
+  bool get isDisponible => activo;
 
   /// Etiqueta descriptiva del tipo de referencia esperada para este producto.
   String get etiquetaTipoReferencia {

@@ -237,87 +237,89 @@ class _CatalogScreenState extends State<CatalogScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Wrap(
-                spacing: 12,
-                runSpacing: 12,
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Catálogo Oficial GestoPago',
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w800,
-                          color: AppTheme.textPrimary,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Catálogo Oficial GestoPago',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            color: AppTheme.textPrimary,
+                          ),
                         ),
-                      ),
-                      Text(
-                        catalog.lastSyncDate != null
-                            ? '${catalog.filteredProducts.length} productos disponibles'
-                            : 'Consulta de servicios, recargas y paquetes comerciales',
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          color: AppTheme.textSecondary,
+                        Text(
+                          catalog.lastSyncDate != null
+                              ? '${catalog.filteredProducts.length} productos disponibles'
+                              : 'Consulta de servicios, recargas y paquetes comerciales',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppTheme.textSecondary,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      FilterChip(
-                        label: const Text('Solo disponibles'),
-                        selected: catalog.onlyAvailable,
-                        onSelected: catalog.setOnlyAvailable,
+                  OutlinedButton.icon(
+                    onPressed: catalog.isLoading
+                        ? null
+                        : () => catalog.loadCatalog(forceRefresh: true),
+                    icon: const Icon(Icons.sync_rounded, size: 16),
+                    label: const Text('Actualizar'),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
                       ),
-                      const SizedBox(width: 8),
-                      OutlinedButton.icon(
-                        onPressed: catalog.isLoading
-                            ? null
-                            : () => catalog.loadCatalog(forceRefresh: true),
-                        icon: const Icon(Icons.sync_rounded, size: 18),
-                        label: const Text('Actualizar'),
-                      ),
-                    ],
+                    ),
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
-              // Selector de Apartado: Recargas Telefónicas vs Pago de Servicios
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  ChoiceChip(
-                    avatar: const Icon(Icons.phone_android_rounded, size: 16),
-                    label: Text(
-                      catalog.allProducts.isNotEmpty
-                          ? 'Recargas Telefónicas (${catalog.recargasCount})'
-                          : 'Recargas Telefónicas',
+              const SizedBox(height: 10),
+              // Carrusel horizontal compacto de Secciones
+              SizedBox(
+                height: 38,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  children: [
+                    ChoiceChip(
+                      avatar: const Icon(Icons.phone_android_rounded, size: 16),
+                      label: Text(
+                        catalog.allProducts.isNotEmpty
+                            ? 'Recargas (${catalog.recargasCount})'
+                            : 'Recargas Telefónicas',
+                      ),
+                      selected: catalog.selectedSection == 0,
+                      onSelected: (_) => catalog.setSelectedSection(0),
                     ),
-                    selected: catalog.selectedSection == 0,
-                    onSelected: (_) => catalog.setSelectedSection(0),
-                  ),
-                  ChoiceChip(
-                    avatar: const Icon(Icons.receipt_long_rounded, size: 16),
-                    label: Text(
-                      catalog.allProducts.isNotEmpty
-                          ? 'Pago de Servicios (${catalog.serviciosCount})'
-                          : 'Pago de Servicios',
+                    const SizedBox(width: 8),
+                    ChoiceChip(
+                      avatar: const Icon(Icons.receipt_long_rounded, size: 16),
+                      label: Text(
+                        catalog.allProducts.isNotEmpty
+                            ? 'Servicios (${catalog.serviciosCount})'
+                            : 'Pago de Servicios',
+                      ),
+                      selected: catalog.selectedSection == 1,
+                      onSelected: (_) => catalog.setSelectedSection(1),
                     ),
-                    selected: catalog.selectedSection == 1,
-                    onSelected: (_) => catalog.setSelectedSection(1),
-                  ),
-                  ChoiceChip(
-                    avatar: const Icon(Icons.apps_rounded, size: 16),
-                    label: const Text('Todo el Catálogo'),
-                    selected: catalog.selectedSection == 2,
-                    onSelected: (_) => catalog.setSelectedSection(2),
-                  ),
-                ],
+                    const SizedBox(width: 8),
+                    ChoiceChip(
+                      avatar: const Icon(Icons.apps_rounded, size: 16),
+                      label: Text(
+                        catalog.allProducts.isNotEmpty
+                            ? 'Todo (${catalog.allProducts.length})'
+                            : 'Todo el Catálogo',
+                      ),
+                      selected: catalog.selectedSection == 2,
+                      onSelected: (_) => catalog.setSelectedSection(2),
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: 12),
 
@@ -605,26 +607,32 @@ class _CatalogScreenState extends State<CatalogScreen> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        int crossAxisCount = 2; // Móvil por defecto (2 columnas)
+        int crossAxisCount = 1;
+        double extent = 150;
         if (constraints.maxWidth >= 1500) {
-          crossAxisCount = 6;
-        } else if (constraints.maxWidth >= 1200) {
           crossAxisCount = 5;
-        } else if (constraints.maxWidth >= 960) {
+          extent = 210;
+        } else if (constraints.maxWidth >= 1200) {
           crossAxisCount = 4;
-        } else if (constraints.maxWidth >= 640) {
+          extent = 210;
+        } else if (constraints.maxWidth >= 960) {
           crossAxisCount = 3;
-        } else {
+          extent = 210;
+        } else if (constraints.maxWidth >= 640) {
           crossAxisCount = 2;
+          extent = 190;
+        } else {
+          crossAxisCount = 1;
+          extent = 148;
         }
 
         return GridView.builder(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: crossAxisCount,
-            crossAxisSpacing: 16,
-            mainAxisSpacing: 16,
-            mainAxisExtent: 225,
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 12,
+            mainAxisExtent: extent,
           ),
           itemCount: products.length,
           itemBuilder: (context, index) {
@@ -642,51 +650,42 @@ class _CatalogScreenState extends State<CatalogScreen> {
         borderRadius: BorderRadius.circular(16),
         onTap: () => _openProductDetailModal(product),
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   ServicioLogoWidget(
                     idServicio: product.idServicio,
                     nombreServicio: product.servicio,
                     fallbackLogoUrl: product.logoUrl,
-                    size: 46,
+                    size: 42,
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFEFF6FF),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            product.servicio,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: AppTheme.royalBlue,
-                            ),
+                        Text(
+                          product.servicio,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: AppTheme.royalBlue,
                           ),
                         ),
-                        const SizedBox(height: 4),
+                        const SizedBox(height: 2),
                         Text(
                           product.producto,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            fontSize: 15,
+                            fontSize: 14,
                             fontWeight: FontWeight.w800,
                             color: AppTheme.textPrimary,
                           ),
@@ -694,21 +693,22 @@ class _CatalogScreenState extends State<CatalogScreen> {
                       ],
                     ),
                   ),
+                  const SizedBox(width: 6),
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
+                      horizontal: 7,
+                      vertical: 3,
                     ),
                     decoration: BoxDecoration(
                       color: product.isDisponible
                           ? const Color(0xFFECFDF5)
                           : const Color(0xFFFEF2F2),
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
                       product.isDisponible ? 'Activo' : 'Inactivo',
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: 10.5,
                         fontWeight: FontWeight.w700,
                         color: product.isDisponible
                             ? AppTheme.emeraldSuccess
@@ -718,20 +718,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
-              Text(
-                product.legend != null && product.legend!.trim().isNotEmpty
-                    ? product.legend!.trim()
-                    : 'Referencia requerida: ${product.etiquetaTipoReferencia}',
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: AppTheme.textSecondary,
-                ),
-              ),
-              const Spacer(),
-              const Divider(height: 16),
+              const Divider(height: 12),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -740,18 +727,18 @@ class _CatalogScreenState extends State<CatalogScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text(
-                          'Precio Oficial',
+                          'Precio',
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: 10.5,
                             color: AppTheme.textSecondary,
                           ),
                         ),
                         Text(
-                          '${_currencyFormat.format(product.precio)} MXN',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                          product.precio > 0
+                              ? '${_currencyFormat.format(product.precio)} MXN'
+                              : 'Monto Variable',
                           style: const TextStyle(
-                            fontSize: 16,
+                            fontSize: 14.5,
                             fontWeight: FontWeight.w900,
                             color: AppTheme.royalBlue,
                           ),
@@ -779,7 +766,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
                             : null,
                         style: ElevatedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
+                            horizontal: 14,
                             vertical: 8,
                           ),
                         ),

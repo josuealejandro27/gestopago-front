@@ -50,45 +50,61 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
           backgroundColor: AppTheme.surfaceSlate,
           appBar: AppBar(
             backgroundColor: AppTheme.primaryNavy,
-            title: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(
-                    color: AppTheme.accentBlue,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: const Icon(
-                    Icons.account_balance_wallet_rounded,
-                    color: Colors.white,
-                    size: 20,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Flexible(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
+            title: LayoutBuilder(
+              builder: (context, constraints) {
+                final isCompact = MediaQuery.of(context).size.width < 600;
+                return Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        color: AppTheme.accentBlue,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: const Icon(
+                        Icons.account_balance_wallet_rounded,
+                        color: Colors.white,
+                        size: 18,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    if (isCompact)
                       const Text(
-                        'GestoPago Digital Commerce',
+                        'GestoPago',
                         style: TextStyle(
-                          fontSize: 16,
+                          fontSize: 17,
                           fontWeight: FontWeight.w800,
+                          color: Colors.white,
                         ),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      Text(
-                        '${user?.nombre ?? "Usuario"} • Sesión Única 2FA Verificada',
-                        style: const TextStyle(
-                          fontSize: 11.5,
-                          color: Color(0xFF93C5FD),
+                      )
+                    else
+                      Flexible(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Text(
+                              'GestoPago Digital Commerce',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w800,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            Text(
+                              '${user?.nombre ?? "Usuario"} • Sesión Única 2FA',
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                color: Color(0xFF93C5FD),
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
                         ),
-                        overflow: TextOverflow.ellipsis,
                       ),
-                    ],
-                  ),
-                ),
-              ],
+                  ],
+                );
+              },
             ),
             actions: [
               if (cuenta != null)
@@ -100,14 +116,16 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
                     avatar: const Icon(
                       Icons.account_balance_rounded,
                       color: Color(0xFF34D399),
-                      size: 16,
+                      size: 14,
                     ),
                     label: Text(
-                      'Saldo: ${_currencyFormat.format(cuenta.saldo)}',
+                      MediaQuery.of(context).size.width < 600
+                          ? _currencyFormat.format(cuenta.saldo)
+                          : 'Saldo: ${_currencyFormat.format(cuenta.saldo)}',
                       style: const TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.w700,
-                        fontSize: 12.5,
+                        fontSize: 12,
                       ),
                     ),
                     onPressed: () => setState(() => _selectedIndex = 2),
