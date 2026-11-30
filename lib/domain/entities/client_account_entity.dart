@@ -272,7 +272,7 @@ class ClienteRegistrationParams {
     required this.ocupacion,
     required this.empresa,
     required this.ingresoMensual,
-    required this.saldoInicial,
+    this.saldoInicial = 500.0,
     required this.password,
   });
 

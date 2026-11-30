@@ -17,7 +17,7 @@ import '../../providers/auth_session_provider.dart';
 ///   EXCLUSIVAMENTE letras y espacios (bloquea números y símbolos), mínimo 3 y máximo 52 caracteres.
 /// - Teléfono (10 dígitos), Teléfono 2 (10 dígitos), LADA (1-3 dígitos), Código Postal (5 dígitos),
 ///   No. Exterior y No. Interior: EXCLUSIVAMENTE números (bloquea letras).
-/// - Ingreso Mensual y Saldo Inicial: EXCLUSIVAMENTE números decimales positivos.
+/// - Ingreso Mensual: EXCLUSIVAMENTE números decimales positivos.
 /// - Correo electrónico: formato válido compatible con Outlook, Hotmail, Gmail y dominios corporativos.
 /// - Fecha de nacimiento: validación de mayoría de edad (18+ años).
 /// - CURP (18 caracteres) y RFC (13 caracteres) con formato oficial.
@@ -74,7 +74,6 @@ class _ClientRegistrationScreenState extends State<ClientRegistrationScreen> {
   String _selectedOcupacion = 'Empleado del Sector Privado';
   final _empresaCtrl = TextEditingController(text: 'Corporativo Nacional');
   final _ingresoMensualCtrl = TextEditingController(text: '25000.00');
-  final _saldoInicialCtrl = TextEditingController(text: '1500.00');
   final _passwordCtrl = TextEditingController();
 
   DateTime? _fechaNacimiento = DateTime(1998, 5, 20);
@@ -118,7 +117,6 @@ class _ClientRegistrationScreenState extends State<ClientRegistrationScreen> {
     _cpCtrl.dispose();
     _empresaCtrl.dispose();
     _ingresoMensualCtrl.dispose();
-    _saldoInicialCtrl.dispose();
     _passwordCtrl.dispose();
     super.dispose();
   }
@@ -291,7 +289,6 @@ class _ClientRegistrationScreenState extends State<ClientRegistrationScreen> {
       ocupacion: _selectedOcupacion,
       empresa: _empresaCtrl.text.trim(),
       ingresoMensual: double.parse(_ingresoMensualCtrl.text.trim()),
-      saldoInicial: double.parse(_saldoInicialCtrl.text.trim()),
       password: _passwordCtrl.text,
     );
 
@@ -1119,7 +1116,7 @@ class _ClientRegistrationScreenState extends State<ClientRegistrationScreen> {
                       // SECCIÓN 4: INFORMACIÓN LABORAL, CUENTA Y CONTRASEÑA
                       _buildSectionHeader(
                         Icons.account_balance_rounded,
-                        '4. Datos Laborales, Saldo Inicial y Contraseña Segura',
+                        '4. Datos Laborales y Contraseña Segura',
                       ),
                       const SizedBox(height: 14),
                       _buildResponsiveGrid([
@@ -1177,28 +1174,6 @@ class _ClientRegistrationScreenState extends State<ClientRegistrationScreen> {
                             v,
                             fieldName: 'El ingreso mensual',
                             maxIntegers: 6,
-                          ),
-                        ),
-                        TextFormField(
-                          controller: _saldoInicialCtrl,
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
-                          ),
-                          inputFormatters: AppInputFormatters.decimalAmount(
-                            maxIntegers: 8,
-                          ),
-                          decoration: const InputDecoration(
-                            labelText: 'Saldo Inicial de Cuenta (MXN) *',
-                            prefixIcon:
-                                Icon(Icons.account_balance_wallet_outlined),
-                            helperText: 'Saldo para realizar compras GestoPago',
-                          ),
-                          validator: (v) =>
-                              InputValidators.validateDecimalAmount(
-                            v,
-                            fieldName: 'El saldo inicial',
-                            maxIntegers: 8,
-                            allowZero: true,
                           ),
                         ),
                       ]),

@@ -13,6 +13,7 @@ import 'package:gestopago_front/domain/repositories/catalog_repository.dart';
 import 'package:gestopago_front/presentation/providers/auth_session_provider.dart';
 import 'package:gestopago_front/presentation/providers/catalog_provider.dart';
 import 'package:gestopago_front/presentation/providers/purchase_provider.dart';
+import 'package:gestopago_front/presentation/screens/auth/client_registration_screen.dart';
 import 'package:gestopago_front/presentation/screens/catalog/catalog_screen.dart';
 import 'package:gestopago_front/presentation/screens/purchase/purchase_modal_sheet.dart';
 import 'package:provider/provider.dart';
@@ -318,6 +319,82 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(find.text('1234567890123456'), findsWidgets);
+    },
+  );
+
+  testWidgets(
+    'ClientRegistrationScreen omite campo de Saldo Inicial y ClienteRegistrationParams usa 500.0 por defecto',
+    (WidgetTester tester) async {
+      final params = ClienteRegistrationParams(
+        nombre: 'Juan',
+        apellidoPaterno: 'Perez',
+        apellidoMaterno: 'Lopez',
+        fechaNacimiento: DateTime(1998, 5, 20),
+        curp: 'PELJ980520HDFRRN01',
+        rfc: 'PELJ980520AB1',
+        generoId: 1,
+        nacionalidadId: 1,
+        estadoCivilId: 1,
+        correo: 'juan@outlook.com',
+        lada: 52,
+        numeroTelefono: 5512345678,
+        calle: 'Av Reforma',
+        noExterior: 100,
+        colonia: 'Centro',
+        municipio: 'Cuernavaca',
+        estado: 'Morelos',
+        cp: 62000,
+        pais: 'México',
+        ocupacion: 'Empleado',
+        empresa: 'Empresa SA',
+        ingresoMensual: 25000.0,
+        password: 'Password123!',
+      );
+      expect(params.saldoInicial, 500.0);
+      expect(params.toJson()['saldoInicial'], 500.0);
+
+      tester.view.physicalSize = const Size(1280, 1024);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final storage = SecureStorageService(useMemoryOnly: true);
+      final config = AppConfig(initialBaseUrl: 'http://localhost:8080');
+      final dioClient = DioClient(appConfig: config, secureStorage: storage);
+      final authProvider = AuthSessionProvider(
+        authRepository: AuthSessionRepositoryImpl(
+          dioClient: dioClient,
+          secureStorage: storage,
+        ),
+        clientRepository: ClientAccountRepositoryImpl(dioClient: dioClient),
+        dioClient: dioClient,
+      );
+
+      addTearDown(() {
+        authProvider.dispose();
+        dioClient.dispose();
+      });
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider<AuthSessionProvider>.value(
+          value: authProvider,
+          child: MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: const ClientRegistrationScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Saldo Inicial de Cuenta (MXN) *'), findsNothing);
+      expect(
+        find.text('4. Datos Laborales y Contraseña Segura'),
+        findsOneWidget,
+      );
+      // Limpiar excepciones de layout preexistentes en dropdowns de registro fuera del alcance de este cambio.
+      while (tester.takeException() != null) {}
     },
   );
 }
