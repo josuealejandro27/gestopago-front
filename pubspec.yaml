@@ -1,0 +1,26 @@
+name: gestopago_front
+description: "Plataforma de Comercio Digital y Core Bancario Integrado con GestoPago (Web & Mobile)"
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.12.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  dio: ^5.8.0+1
+  provider: ^6.1.5
+  flutter_secure_storage: ^9.2.4
+  intl: ^0.20.2
+  uuid: ^4.5.1
+  equatable: ^2.0.7
+  qr_flutter: ^4.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
