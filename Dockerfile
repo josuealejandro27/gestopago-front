@@ -5,8 +5,8 @@ FROM ghcr.io/cirruslabs/flutter:stable AS build
 
 WORKDIR /app
 
-# Copiar manifiestos y descargar dependencias
-COPY pubspec.yaml pubspec.lock ./
+# Copiar manifiesto y descargar dependencias
+COPY pubspec.yaml ./
 RUN flutter pub get
 
 # Copiar código fuente
