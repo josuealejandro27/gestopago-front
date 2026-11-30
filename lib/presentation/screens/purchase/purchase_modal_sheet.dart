@@ -378,16 +378,50 @@ class _PurchaseModalSheetState extends State<PurchaseModalSheet> {
               )
                   ? _cuentaCtrl.text.trim()
                   : numericAccounts.first.numeroCuenta,
+              isExpanded: true,
+              isDense: false,
+              itemHeight: null,
               decoration: const InputDecoration(
                 labelText: 'Seleccionar Cuenta Bancaria (16 dígitos)',
                 prefixIcon: Icon(Icons.credit_card_rounded),
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
               ),
               items: numericAccounts
                   .map(
-                    (c) => DropdownMenuItem(
+                    (c) => DropdownMenuItem<String>(
                       value: c.numeroCuenta,
-                      child: Text(
-                        '${c.numeroCuenta} (Saldo: ${_currencyFormat.format(c.saldo)})',
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            c.numeroCuenta,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                              color: AppTheme.textPrimary,
+                              height: 1.2,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Saldo: ${_currencyFormat.format(c.saldo)} MXN',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: AppTheme.emeraldSuccess,
+                              height: 1.2,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   )

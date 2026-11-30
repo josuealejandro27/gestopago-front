@@ -7,13 +7,33 @@ import 'package:gestopago_front/core/theme/app_theme.dart';
 import 'package:gestopago_front/data/repositories/auth_session_repository_impl.dart';
 import 'package:gestopago_front/data/repositories/client_account_repository_impl.dart';
 import 'package:gestopago_front/data/repositories/transaction_repository_impl.dart';
+import 'package:gestopago_front/domain/entities/client_account_entity.dart';
 import 'package:gestopago_front/domain/entities/product_entity.dart';
 import 'package:gestopago_front/domain/repositories/catalog_repository.dart';
 import 'package:gestopago_front/presentation/providers/auth_session_provider.dart';
 import 'package:gestopago_front/presentation/providers/catalog_provider.dart';
 import 'package:gestopago_front/presentation/providers/purchase_provider.dart';
 import 'package:gestopago_front/presentation/screens/catalog/catalog_screen.dart';
+import 'package:gestopago_front/presentation/screens/purchase/purchase_modal_sheet.dart';
 import 'package:provider/provider.dart';
+
+class _TestAuthSessionProvider extends AuthSessionProvider {
+  final List<CuentaBancariaEntity> _testCuentas;
+
+  _TestAuthSessionProvider({
+    required super.authRepository,
+    required super.clientRepository,
+    required super.dioClient,
+    required List<CuentaBancariaEntity> testCuentas,
+  }) : _testCuentas = testCuentas;
+
+  @override
+  List<CuentaBancariaEntity> get cuentas => _testCuentas;
+
+  @override
+  CuentaBancariaEntity? get selectedCuenta =>
+      _testCuentas.isNotEmpty ? _testCuentas.first : null;
+}
 
 class _FakeCatalogRepository implements CatalogRepository {
   final List<ProductEntity> products;
@@ -177,6 +197,127 @@ void main() {
       }
       expect(find.text('Paquete Telcel 4'), findsOneWidget);
       expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'PurchaseModalSheet en móvil (360x640) muestra cuenta y saldo abajo sin salirse del recuadro',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final storage = SecureStorageService(useMemoryOnly: true);
+      final config = AppConfig(initialBaseUrl: 'http://localhost:8080');
+      final dioClient = DioClient(appConfig: config, secureStorage: storage);
+
+      final authRepo = AuthSessionRepositoryImpl(
+        dioClient: dioClient,
+        secureStorage: storage,
+      );
+      final clientRepo = ClientAccountRepositoryImpl(dioClient: dioClient);
+      final txRepo = TransactionRepositoryImpl(dioClient: dioClient);
+
+      const testAccounts = [
+        CuentaBancariaEntity(
+          id: 1,
+          numeroCuenta: '8446981266341466',
+          saldo: 1500.0,
+          estatus: 'ACTIVA',
+        ),
+        CuentaBancariaEntity(
+          id: 2,
+          numeroCuenta: '1234567890123456',
+          saldo: 250.5,
+          estatus: 'ACTIVA',
+        ),
+      ];
+
+      final authProvider = _TestAuthSessionProvider(
+        authRepository: authRepo,
+        clientRepository: clientRepo,
+        dioClient: dioClient,
+        testCuentas: testAccounts,
+      );
+      final purchaseProvider = PurchaseProvider(
+        transactionRepository: txRepo,
+        authRepository: authRepo,
+        secureStorage: storage,
+        appConfig: config,
+      );
+
+      purchaseProvider.startNewPurchaseIntent(
+        product: const ProductEntity(
+          idProducto: 10,
+          producto: 'Recarga \$10',
+          servicio: 'AT-T',
+          precio: 10.0,
+          idServicio: 25,
+          tipoReferencia: 't',
+          activo: true,
+          logoUrl: '',
+        ),
+        defaultNumeroCuenta: '8446981266341466',
+      );
+
+      addTearDown(() {
+        authProvider.dispose();
+        purchaseProvider.dispose();
+        dioClient.dispose();
+      });
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<AppConfig>.value(value: config),
+            ChangeNotifierProvider<AuthSessionProvider>.value(
+              value: authProvider,
+            ),
+            ChangeNotifierProvider<PurchaseProvider>.value(
+              value: purchaseProvider,
+            ),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: const Scaffold(
+              body: PurchaseModalSheet(),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+
+      final dropdownFinder = find.byType(DropdownButtonFormField<String>);
+      expect(dropdownFinder, findsOneWidget);
+      final dropdownRect = tester.getRect(dropdownFinder);
+
+      final accountTextFinder = find.descendant(
+        of: dropdownFinder,
+        matching: find.text('8446981266341466'),
+      );
+      final saldoTextFinder = find.descendant(
+        of: dropdownFinder,
+        matching: find.text('Saldo: \$1,500.00 MXN'),
+      );
+      expect(accountTextFinder, findsOneWidget);
+      expect(saldoTextFinder, findsOneWidget);
+
+      final accountRect = tester.getRect(accountTextFinder);
+      final saldoRect = tester.getRect(saldoTextFinder);
+      expect(accountRect.right, lessThanOrEqualTo(dropdownRect.right));
+      expect(saldoRect.right, lessThanOrEqualTo(dropdownRect.right));
+      expect(saldoRect.top, greaterThan(accountRect.top));
+
+      // Abrir el menú desplegable y verificar que las opciones también se muestran sin overflow
+      await tester.tap(dropdownFinder);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('1234567890123456'), findsWidgets);
     },
   );
 }
