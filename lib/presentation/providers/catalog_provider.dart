@@ -197,7 +197,7 @@ class CatalogProvider extends ChangeNotifier {
     _selectedCategory = 'Todos';
     _selectedCarrier = 'Todos';
     _selectedAmount = null;
-    _onlyAvailable = true;
+    _onlyAvailable = false;
     _currentPage = 0;
     _applyFilters();
     notifyListeners();

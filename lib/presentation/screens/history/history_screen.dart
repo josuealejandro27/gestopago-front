@@ -49,27 +49,31 @@ class _HistoryScreenState extends State<HistoryScreen> {
   @override
   Widget build(BuildContext context) {
     final history = context.watch<HistoryProvider>();
+    final isMobile = MediaQuery.of(context).size.width < 600;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // Encabezado del Historial
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          padding: EdgeInsets.symmetric(
+            horizontal: isMobile ? 12 : 20,
+            vertical: isMobile ? 10 : 16,
+          ),
           decoration: const BoxDecoration(
             color: Colors.white,
             border: Border(bottom: BorderSide(color: AppTheme.cardBorder)),
           ),
           child: Wrap(
-            spacing: 12,
-            runSpacing: 12,
+            spacing: isMobile ? 8 : 12,
+            runSpacing: isMobile ? 8 : 12,
             alignment: WrapAlignment.spaceBetween,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              const Text(
+              Text(
                 'Historial de Compras',
                 style: TextStyle(
-                  fontSize: 20,
+                  fontSize: isMobile ? 17 : 20,
                   fontWeight: FontWeight.w800,
                   color: AppTheme.textPrimary,
                 ),
@@ -81,14 +85,56 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     label: const Text('Solo Exitosas'),
                     selected: history.onlySuccessful,
                     onSelected: history.setOnlySuccessful,
+                    checkmarkColor: Colors.white,
+                    backgroundColor: const Color(0xFFF1F5F9),
+                    selectedColor: AppTheme.royalBlue,
+                    side: BorderSide(
+                      color: history.onlySuccessful
+                          ? AppTheme.royalBlue
+                          : AppTheme.cardBorder,
+                    ),
+                    labelStyle: TextStyle(
+                      fontSize: isMobile ? 12.5 : 13,
+                      fontWeight: history.onlySuccessful
+                          ? FontWeight.w600
+                          : FontWeight.w500,
+                      color: history.onlySuccessful
+                          ? Colors.white
+                          : AppTheme.textPrimary,
+                    ),
+                    visualDensity: isMobile ? VisualDensity.compact : null,
+                    materialTapTargetSize: isMobile
+                        ? MaterialTapTargetSize.shrinkWrap
+                        : null,
                   ),
                   const SizedBox(width: 8),
                   OutlinedButton.icon(
                     onPressed: history.isLoading
                         ? null
                         : () => history.loadHistory(page: history.currentPage),
-                    icon: const Icon(Icons.refresh_rounded, size: 18),
+                    icon: Icon(
+                      Icons.refresh_rounded,
+                      size: isMobile ? 15 : 18,
+                    ),
                     label: const Text('Actualizar'),
+                    style: isMobile
+                        ? OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 6,
+                            ),
+                            minimumSize: const Size(0, 32),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            visualDensity: VisualDensity.compact,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            textStyle: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          )
+                        : null,
                   ),
                 ],
               ),
@@ -103,43 +149,124 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
         // Controles de paginación del servidor
         if (!history.isLoading && history.operations.isNotEmpty)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              border: Border(top: BorderSide(color: AppTheme.cardBorder)),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Página ${history.currentPage + 1} de ${history.totalPages > 0 ? history.totalPages : 1}',
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: AppTheme.textSecondary,
+          isMobile
+              ? _buildMobileHistoryPaginationBar(history)
+              : Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 10,
+                  ),
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    border: Border(top: BorderSide(color: AppTheme.cardBorder)),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Página ${history.currentPage + 1} de ${history.totalPages > 0 ? history.totalPages : 1}',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: AppTheme.textSecondary,
+                        ),
+                      ),
+                      Row(
+                        children: [
+                          OutlinedButton.icon(
+                            onPressed: history.hasPreviousPage
+                                ? history.previousPage
+                                : null,
+                            icon: const Icon(
+                              Icons.chevron_left_rounded,
+                              size: 18,
+                            ),
+                            label: const Text('Anterior'),
+                          ),
+                          const SizedBox(width: 10),
+                          OutlinedButton.icon(
+                            onPressed:
+                                history.hasNextPage ? history.nextPage : null,
+                            icon: const Icon(
+                              Icons.chevron_right_rounded,
+                              size: 18,
+                            ),
+                            label: const Text('Siguiente'),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
-                Row(
-                  children: [
-                    OutlinedButton.icon(
-                      onPressed:
-                          history.hasPreviousPage ? history.previousPage : null,
-                      icon: const Icon(Icons.chevron_left_rounded, size: 18),
-                      label: const Text('Anterior'),
-                    ),
-                    const SizedBox(width: 10),
-                    OutlinedButton.icon(
-                      onPressed: history.hasNextPage ? history.nextPage : null,
-                      icon: const Icon(Icons.chevron_right_rounded, size: 18),
-                      label: const Text('Siguiente'),
-                    ),
-                  ],
-                ),
-              ],
+      ],
+    );
+  }
+
+  Widget _buildMobileHistoryPaginationBar(HistoryProvider history) {
+    final totalPages = history.totalPages > 0 ? history.totalPages : 1;
+
+    ButtonStyle compactPageButtonStyle(bool enabled) {
+      return OutlinedButton.styleFrom(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        minimumSize: const Size(0, 30),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        visualDensity: VisualDensity.compact,
+        side: BorderSide(
+          color: enabled ? AppTheme.royalBlue : AppTheme.cardBorder,
+          width: 1.1,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(8),
+        ),
+        textStyle: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(top: BorderSide(color: AppTheme.cardBorder)),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Flexible(
+            child: Text(
+              'Página ${history.currentPage + 1} de $totalPages',
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: AppTheme.textSecondary,
+              ),
             ),
           ),
-      ],
+          const SizedBox(width: 8),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              OutlinedButton.icon(
+                onPressed: history.hasPreviousPage ? history.previousPage : null,
+                icon: const Icon(Icons.chevron_left_rounded, size: 15),
+                label: const Text('Anterior'),
+                style: compactPageButtonStyle(history.hasPreviousPage),
+              ),
+              const SizedBox(width: 6),
+              OutlinedButton.icon(
+                onPressed: history.hasNextPage ? history.nextPage : null,
+                icon: const Icon(Icons.chevron_right_rounded, size: 15),
+                iconAlignment: IconAlignment.end,
+                label: const Text('Siguiente'),
+                style: compactPageButtonStyle(history.hasNextPage),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 
