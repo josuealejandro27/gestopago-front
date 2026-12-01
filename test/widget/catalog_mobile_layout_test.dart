@@ -9,6 +9,7 @@ import 'package:gestopago_front/data/repositories/client_account_repository_impl
 import 'package:gestopago_front/data/repositories/transaction_repository_impl.dart';
 import 'package:gestopago_front/domain/entities/client_account_entity.dart';
 import 'package:gestopago_front/domain/entities/product_entity.dart';
+import 'package:gestopago_front/domain/entities/transaction_entity.dart';
 import 'package:gestopago_front/domain/repositories/catalog_repository.dart';
 import 'package:gestopago_front/presentation/providers/auth_session_provider.dart';
 import 'package:gestopago_front/presentation/providers/catalog_provider.dart';
@@ -16,6 +17,7 @@ import 'package:gestopago_front/presentation/providers/purchase_provider.dart';
 import 'package:gestopago_front/presentation/screens/auth/client_registration_screen.dart';
 import 'package:gestopago_front/presentation/screens/catalog/catalog_screen.dart';
 import 'package:gestopago_front/presentation/screens/purchase/purchase_modal_sheet.dart';
+import 'package:gestopago_front/presentation/widgets/recibo_transaccion_widget.dart';
 import 'package:provider/provider.dart';
 
 class _TestAuthSessionProvider extends AuthSessionProvider {
@@ -388,10 +390,12 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Etapa 1 visible, cero overflow
+      // Etapa 1 visible, cero overflow y sin campo "México" al inicio
       expect(tester.takeException(), isNull);
       expect(find.text('1. Datos Personales'), findsOneWidget);
       expect(find.text('Paso 1 de 4 — Datos Personales'), findsOneWidget);
+      expect(find.text('Nacionalidad / País *'), findsNothing);
+      expect(find.text('México'), findsNothing);
       expect(find.text('2. Contacto (Correo y Teléfonos)'), findsNothing);
 
       // Validación uno por uno: escribir valor inválido en Primer Nombre SOLO muestra error de nombre
@@ -509,6 +513,15 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Saldo Inicial de Cuenta (MXN) *'), findsNothing);
+      final incomeField = find.byKey(const Key('reg_ingreso_mensual_field'));
+      expect(incomeField, findsOneWidget);
+      await tester.ensureVisible(incomeField);
+      await tester.tap(incomeField);
+      await tester.pumpAndSettle();
+      expect(find.text('Menor a \$5,000 MXN'), findsOneWidget);
+      expect(find.text('Mayor a \$30,000 MXN'), findsOneWidget);
+      await tester.tap(find.text('Mayor a \$30,000 MXN').last);
+      await tester.pumpAndSettle();
       expect(find.byKey(const Key('reg_submit_button')), findsOneWidget);
 
       // Regresar a Etapa 3 conserva el CP y la calle capturados
@@ -521,6 +534,61 @@ void main() {
       expect(find.text('37800'), findsOneWidget);
       expect(find.text('Hidalgo'), findsOneWidget);
       expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'ReciboTransaccionWidget en 360x640 muestra leyenda del producto y UPC alfanumérico de 10 caracteres sin overflow',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      const recibo = ComprobanteReciboEntity(
+        tituloRecibo: 'PAGO EXITOSO',
+        folio: 'folio-recibo-001',
+        numeroCuenta: '1234567890123456',
+        cuentaCargoEnmascarada: '************3456',
+        monto: 100.0,
+        moneda: 'MXN',
+        estado: 'EXITOSA',
+        nombreServicio: 'Telcel',
+        nombreProducto: 'Telcel 100',
+        logoUrl: '',
+        referencia: '5512345678',
+        upc: 'K7M2P9X4Q8',
+        autorizacion: 'AUT-999111',
+        codigoRespuestaProveedor: '00',
+        respuestaProveedor: 'TRANSACCION EXITOSA',
+        mensajeProveedor: 'TRANSACCION EXITOSA',
+        leyenda: 'Incluye llamadas y SMS ilimitados por 15 días.',
+      );
+
+      final config = AppConfig(initialBaseUrl: 'http://localhost:8080');
+      await tester.pumpWidget(
+        ChangeNotifierProvider<AppConfig>.value(
+          value: config,
+          child: MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: const Scaffold(
+              body: SingleChildScrollView(
+                padding: EdgeInsets.all(8),
+                child: ReciboTransaccionWidget(recibo: recibo),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const Key('recibo_leyenda_producto')), findsOneWidget);
+      expect(
+        find.text('Incluye llamadas y SMS ilimitados por 15 días.'),
+        findsOneWidget,
+      );
+      expect(find.text('K7M2P9X4Q8'), findsOneWidget);
     },
   );
 }

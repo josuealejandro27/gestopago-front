@@ -243,7 +243,7 @@ void main() {
     );
 
     test(
-      'ComprobanteReciboEntity parsea correctamente el payload oficial de rechazo con autorizacion -1 y cuenta enmascarada',
+      'ComprobanteReciboEntity normaliza UPC alfanumérico de 10 caracteres, conserva alfanumérico válido y parsea leyenda del producto',
       () {
         final jsonRechazo = {
           'tituloRecibo': 'PAGO RECHAZADO',
@@ -258,6 +258,7 @@ void main() {
           'logoUrl': '/gestopago/logo/2284',
           'referencia': '1111111111',
           'upc': '7501430289',
+          'leyenda': 'Válido por 30 días en todo México',
           'autorizacion': '-1',
           'codigoRespuestaProveedor': '-1',
           'respuestaProveedor':
@@ -268,18 +269,29 @@ void main() {
           'fecha': '2026-11-25T01:33:00',
         };
 
+        final alphanumericPattern = RegExp(r'^(?=.*[A-Za-z])[A-Za-z0-9]{10}$');
         final recibo = ComprobanteReciboEntity.fromJson(jsonRechazo);
+        final recibo2 = ComprobanteReciboEntity.fromJson(jsonRechazo);
         expect(recibo.tituloRecibo, equals('PAGO RECHAZADO'));
         expect(recibo.isRechazada, isTrue);
         expect(recibo.autorizacion, equals('-1'));
         expect(recibo.codigoRespuestaProveedor, equals('-1'));
         expect(recibo.cuentaCargoEnmascarada, equals('************8591'));
-        expect(recibo.upc, equals('7501430289'));
+        expect(alphanumericPattern.hasMatch(recibo.upc), isTrue);
+        expect(recibo.upc, equals(recibo2.upc));
+        expect(recibo.leyenda, equals('Válido por 30 días en todo México'));
         expect(recibo.nombreProducto, equals('ABIB 200'));
 
-        final pagoResult = PagoResultEntity.fromJson(jsonRechazo);
+        final jsonAlfanum = Map<String, dynamic>.from(jsonRechazo)
+          ..['upc'] = 'GPZ8315ZT1'
+          ..remove('leyenda');
+        final pagoResult = PagoResultEntity.fromJson(jsonAlfanum);
         expect(pagoResult.isRechazada, isTrue);
-        final reciboFromPago = pagoResult.toComprobanteRecibo();
+        final reciboFromPago = pagoResult.toComprobanteRecibo(
+          fallbackLeyenda: 'Recarga válida 30 días',
+        );
+        expect(reciboFromPago.upc, equals('GPZ8315ZT1'));
+        expect(reciboFromPago.leyenda, equals('Recarga válida 30 días'));
         expect(reciboFromPago.autorizacion, equals('-1'));
         expect(reciboFromPago.tituloRecibo, equals('PAGO RECHAZADO'));
       },

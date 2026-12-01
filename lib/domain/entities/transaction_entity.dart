@@ -1,4 +1,67 @@
+import 'dart:math';
 import 'package:equatable/equatable.dart';
+
+final RegExp _alphanumericUpc10Regex = RegExp(r'^(?=.*[A-Za-z])[A-Za-z0-9]{10}$');
+const String _upcLetters = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+const String _upcAlphanum = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+String _buildAlphanumericUpc10(Random rng) {
+  final chars = List<String>.filled(10, '');
+  for (var i = 0; i < 5; i++) {
+    chars[i] = _upcLetters[rng.nextInt(_upcLetters.length)];
+  }
+  for (var i = 5; i < 10; i++) {
+    chars[i] = _upcAlphanum[rng.nextInt(_upcAlphanum.length)];
+  }
+  for (var i = 9; i > 1; i--) {
+    final j = 1 + rng.nextInt(i);
+    final tmp = chars[i];
+    chars[i] = chars[j];
+    chars[j] = tmp;
+  }
+  return chars.join();
+}
+
+/// Genera una cadena UPC aleatoria de exactamente 10 caracteres alfanuméricos con letras.
+String generateRandomAlphanumericUpc10() {
+  return _buildAlphanumericUpc10(Random.secure());
+}
+
+/// Normaliza o genera un UPC de 10 caracteres alfanuméricos (nunca solo numérico).
+String normalizeAlphanumericUpc10(String? rawUpc, {String? seed}) {
+  if (rawUpc != null) {
+    final trimmed = rawUpc.trim().toUpperCase();
+    if (_alphanumericUpc10Regex.hasMatch(trimmed)) {
+      return trimmed;
+    }
+  }
+  if (seed != null && seed.trim().isNotEmpty) {
+    var hash = 0x811c9dc5;
+    for (final unit in seed.trim().codeUnits) {
+      hash ^= unit;
+      hash = (hash * 0x01000193) & 0x7fffffff;
+    }
+    return _buildAlphanumericUpc10(Random(hash));
+  }
+  return generateRandomAlphanumericUpc10();
+}
+
+/// Limpia etiquetas CDATA/HTML de la leyenda de producto.
+String? sanitizeProductLegend(String? raw) {
+  if (raw == null) return null;
+  var text = raw
+      .replaceAll('<![CDATA[', '')
+      .replaceAll(']]>', '')
+      .replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n')
+      .replaceAll(RegExp(r'<[^>]+>'), ' ');
+  final lines = text
+      .split('\n')
+      .map((line) => line.replaceAll(RegExp(r'[ \t]+'), ' ').trim())
+      .where((line) => line.isNotEmpty)
+      .toList();
+  if (lines.isEmpty) return null;
+  return lines.join('\n');
+}
 
 /// Estados posibles de una transacción financiera en el backend (`EstadoTransaccion`).
 enum TransactionOutcomeStatus {
@@ -170,6 +233,7 @@ class PagoResultEntity extends Equatable {
   final DateTime? fecha;
   final bool reciboEnviadoPorCorreo;
   final String? correoNotificacion;
+  final String? leyenda;
 
   const PagoResultEntity({
     required this.folio,
@@ -197,6 +261,7 @@ class PagoResultEntity extends Equatable {
     this.fecha,
     this.reciboEnviadoPorCorreo = false,
     this.correoNotificacion,
+    this.leyenda,
   });
 
   bool get isExitosa => estado == TransactionOutcomeStatus.exitosa;
@@ -258,6 +323,9 @@ class PagoResultEntity extends Equatable {
       reciboEnviadoPorCorreo: json['reciboEnviadoPorCorreo'] == true ||
           json['reciboEnviadoPorCorreo']?.toString() == 'true',
       correoNotificacion: json['correoNotificacion']?.toString(),
+      leyenda: sanitizeProductLegend(
+        (json['leyenda'] ?? json['legend'])?.toString(),
+      ),
     );
   }
 
@@ -267,7 +335,9 @@ class PagoResultEntity extends Equatable {
     String? fallbackLogoUrl,
     String? fallbackReference,
     String? fallbackUpc,
+    String? fallbackLeyenda,
   }) {
+    final seed = folio.trim().isNotEmpty ? folio : idempotencyKey;
     return ComprobanteReciboEntity(
       tituloRecibo: tituloRecibo ??
           (isExitosa
@@ -286,7 +356,10 @@ class PagoResultEntity extends Equatable {
       nombreProducto: nombreProducto ?? fallbackProductName ?? 'Operación de Pago',
       logoUrl: logoUrl ?? fallbackLogoUrl ?? '',
       referencia: referencia ?? fallbackReference ?? 'N/A',
-      upc: (upc != null && upc!.isNotEmpty) ? upc! : (fallbackUpc ?? 'N/A'),
+      upc: normalizeAlphanumericUpc10(
+        (upc != null && upc!.isNotEmpty) ? upc : fallbackUpc,
+        seed: seed,
+      ),
       autorizacion: autorizacion ?? folioProveedor ?? (isExitosa ? 'GP-AUTORIZADO' : '-1'),
       codigoRespuestaProveedor: codigoRespuestaProveedor ?? '-1',
       respuestaProveedor: sanitizeProviderMessage(respuestaProveedor ?? mensajeProveedor ?? 'Sin comentarios'),
@@ -296,6 +369,8 @@ class PagoResultEntity extends Equatable {
       saldoRestante: saldoRestante,
       reciboEnviadoPorCorreo: reciboEnviadoPorCorreo,
       correoNotificacion: correoNotificacion,
+      leyenda: sanitizeProductLegend(leyenda) ??
+          sanitizeProductLegend(fallbackLeyenda),
     );
   }
 
@@ -326,6 +401,7 @@ class PagoResultEntity extends Equatable {
         fecha,
         reciboEnviadoPorCorreo,
         correoNotificacion,
+        leyenda,
       ];
 }
 
@@ -353,6 +429,7 @@ class ComprobanteReciboEntity extends Equatable {
   final double? saldoRestante;
   final bool reciboEnviadoPorCorreo;
   final String? correoNotificacion;
+  final String? leyenda;
 
   const ComprobanteReciboEntity({
     required this.tituloRecibo,
@@ -376,6 +453,7 @@ class ComprobanteReciboEntity extends Equatable {
     this.saldoRestante,
     this.reciboEnviadoPorCorreo = false,
     this.correoNotificacion,
+    this.leyenda,
   });
 
   bool get isExitosa =>
@@ -389,6 +467,7 @@ class ComprobanteReciboEntity extends Equatable {
 
   factory ComprobanteReciboEntity.fromJson(Map<String, dynamic> json) {
     final estadoStr = (json['estado']?.toString() ?? 'RECHAZADA').toUpperCase();
+    final folioStr = json['folio']?.toString() ?? '';
     final acc = json['numeroCuenta']?.toString() ?? '';
     final masked = json['cuentaCargoEnmascarada']?.toString() ??
         (acc.length >= 4 ? '************${acc.substring(acc.length - 4)}' : acc);
@@ -412,7 +491,7 @@ class ComprobanteReciboEntity extends Equatable {
           (estadoStr == 'EXITOSA'
               ? 'PAGO EXITOSO'
               : (estadoStr == 'TIMEOUT' ? 'PAGO EN CUSTODIA' : 'PAGO RECHAZADO')),
-      folio: json['folio']?.toString() ?? '',
+      folio: folioStr,
       numeroCuenta: acc,
       cuentaCargoEnmascarada: masked,
       monto: double.tryParse(json['monto']?.toString() ?? '0') ?? 0.0,
@@ -422,7 +501,12 @@ class ComprobanteReciboEntity extends Equatable {
       nombreProducto: json['nombreProducto']?.toString() ?? 'Producto',
       logoUrl: json['logoUrl']?.toString() ?? '',
       referencia: json['referencia']?.toString() ?? '',
-      upc: json['upc']?.toString() ?? 'N/A',
+      upc: normalizeAlphanumericUpc10(
+        json['upc']?.toString(),
+        seed: folioStr.isNotEmpty
+            ? folioStr
+            : (json['idempotencyKey']?.toString() ?? ''),
+      ),
       autorizacion: authVal,
       codigoRespuestaProveedor: json['codigoRespuestaProveedor']?.toString() ?? '-1',
       respuestaProveedor: json['respuestaProveedor']?.toString() ??
@@ -437,6 +521,9 @@ class ComprobanteReciboEntity extends Equatable {
       reciboEnviadoPorCorreo: json['reciboEnviadoPorCorreo'] == true ||
           json['reciboEnviadoPorCorreo']?.toString() == 'true',
       correoNotificacion: json['correoNotificacion']?.toString(),
+      leyenda: sanitizeProductLegend(
+        (json['leyenda'] ?? json['legend'])?.toString(),
+      ),
     );
   }
 
@@ -463,6 +550,7 @@ class ComprobanteReciboEntity extends Equatable {
         saldoRestante,
         reciboEnviadoPorCorreo,
         correoNotificacion,
+        leyenda,
       ];
 }
 
@@ -496,6 +584,7 @@ class HistorialItemEntity extends Equatable {
   final DateTime? fecha;
   final bool reciboEnviadoPorCorreo;
   final String? correoNotificacion;
+  final String? leyenda;
 
   const HistorialItemEntity({
     required this.folio,
@@ -524,6 +613,7 @@ class HistorialItemEntity extends Equatable {
     this.fecha,
     this.reciboEnviadoPorCorreo = false,
     this.correoNotificacion,
+    this.leyenda,
   });
 
   bool get isExitosa =>
@@ -580,11 +670,15 @@ class HistorialItemEntity extends Equatable {
       reciboEnviadoPorCorreo: json['reciboEnviadoPorCorreo'] == true ||
           json['reciboEnviadoPorCorreo']?.toString() == 'true',
       correoNotificacion: json['correoNotificacion']?.toString(),
+      leyenda: sanitizeProductLegend(
+        (json['leyenda'] ?? json['legend'])?.toString(),
+      ),
     );
   }
 
-  ComprobanteReciboEntity toComprobanteRecibo() {
+  ComprobanteReciboEntity toComprobanteRecibo({String? fallbackLeyenda}) {
     final estadoStr = estado.toUpperCase();
+    final seed = folio.trim().isNotEmpty ? folio : idempotencyKey;
     return ComprobanteReciboEntity(
       tituloRecibo: tituloRecibo ??
           (estadoStr == 'EXITOSA' ? 'PAGO EXITOSO' : 'PAGO RECHAZADO'),
@@ -601,7 +695,7 @@ class HistorialItemEntity extends Equatable {
       nombreProducto: nombreProducto,
       logoUrl: logoUrl,
       referencia: referencia,
-      upc: upc ?? 'N/A',
+      upc: normalizeAlphanumericUpc10(upc, seed: seed),
       autorizacion: autorizacion ?? folioProveedor ?? (estadoStr == 'EXITOSA' ? 'GP-AUTORIZADO' : '-1'),
       codigoRespuestaProveedor: codigoRespuestaProveedor ?? (estadoStr == 'EXITOSA' ? '00' : '-1'),
       respuestaProveedor: sanitizeProviderMessage(respuestaProveedor ?? mensajeProveedor ?? 'Operación registrada'),
@@ -610,6 +704,8 @@ class HistorialItemEntity extends Equatable {
       fecha: fecha ?? fechaCreacion,
       reciboEnviadoPorCorreo: reciboEnviadoPorCorreo,
       correoNotificacion: correoNotificacion,
+      leyenda: sanitizeProductLegend(leyenda) ??
+          sanitizeProductLegend(fallbackLeyenda),
     );
   }
 
@@ -627,6 +723,7 @@ class HistorialItemEntity extends Equatable {
         fechaCreacion,
         reciboEnviadoPorCorreo,
         correoNotificacion,
+        leyenda,
       ];
 }
 

@@ -248,16 +248,33 @@ void main() {
     );
 
     test(
-      'UPC opcional de pago: acepta null/vacío y exactamente 10 dígitos numéricos, rechaza letras y longitudes diferentes',
+      'UPC opcional de pago: acepta null/vacío y cadena alfanumérica de 10 caracteres con letras, rechaza solo números y longitudes diferentes',
       () {
         expect(InputValidators.validateUpcOptional(null), isNull);
         expect(InputValidators.validateUpcOptional(''), isNull);
         expect(InputValidators.validateUpcOptional('   '), isNull);
-        expect(InputValidators.validateUpcOptional('7501430289'), isNull);
+        expect(InputValidators.validateUpcOptional('GPZ8315ZT1'), isNull);
+        expect(InputValidators.validateUpcOptional('K7M2P9X4Q8'), isNull);
 
+        expect(InputValidators.validateUpcOptional('7501430289'), isNotNull);
         expect(InputValidators.validateUpcOptional('12345'), isNotNull);
-        expect(InputValidators.validateUpcOptional('75014302890'), isNotNull);
-        expect(InputValidators.validateUpcOptional('750143028A'), isNotNull);
+        expect(InputValidators.validateUpcOptional('GPZ8315ZT12'), isNotNull);
+        expect(InputValidators.validateUpcOptional('GPZ-8315ZT'), isNotNull);
+      },
+    );
+
+    test(
+      'Catálogo de rango de ingreso mensual aumenta en incrementos de 5,000 MXN',
+      () {
+        expect(MexicoGeographyData.rangosIngresoMensual.length, 7);
+        expect(
+          MexicoGeographyData.rangosIngresoMensual.first.label,
+          'Menor a \$5,000 MXN',
+        );
+        expect(
+          MexicoGeographyData.rangosIngresoMensual.last.label,
+          'Mayor a \$30,000 MXN',
+        );
       },
     );
 

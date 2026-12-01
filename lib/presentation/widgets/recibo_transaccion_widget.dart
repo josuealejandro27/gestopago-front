@@ -4,8 +4,10 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../core/theme/app_theme.dart';
+import '../../domain/entities/product_entity.dart';
 import '../../domain/entities/transaction_entity.dart';
 import '../providers/auth_session_provider.dart';
+import '../providers/catalog_provider.dart';
 import '../providers/purchase_provider.dart';
 import 'servicio_logo_widget.dart';
 
@@ -268,6 +270,34 @@ class _ReciboTransaccionWidgetState extends State<ReciboTransaccionWidget> {
     }
   }
 
+  String _resolveProductLegend(
+    BuildContext ctx,
+    ComprobanteReciboEntity recibo,
+    int resolvedServiceId,
+  ) {
+    final direct = sanitizeProductLegend(recibo.leyenda);
+    if (direct != null) return direct;
+    try {
+      final products = Provider.of<CatalogProvider>(ctx, listen: false).allProducts;
+      final prodName = recibo.nombreProducto.trim().toLowerCase();
+      ProductEntity? matched;
+      for (final p in products) {
+        if (p.producto.trim().toLowerCase() == prodName &&
+            (resolvedServiceId <= 0 || p.idServicio == resolvedServiceId)) {
+          matched = p;
+          break;
+        }
+      }
+      matched ??= products.cast<ProductEntity?>().firstWhere(
+            (p) => p!.producto.trim().toLowerCase() == prodName,
+            orElse: () => null,
+          );
+      final fromCatalog = sanitizeProductLegend(matched?.legend);
+      if (fromCatalog != null) return fromCatalog;
+    } catch (_) {}
+    return 'Servicio operado vía GestoPago. Conserva este comprobante para cualquier aclaración.';
+  }
+
   @override
   Widget build(BuildContext context) {
     final currencyFormat =
@@ -290,6 +320,15 @@ class _ReciboTransaccionWidgetState extends State<ReciboTransaccionWidget> {
         : (isTimeout ? Icons.access_time_filled_rounded : Icons.cancel_rounded);
 
     final resolvedServiceId = widget.idServicio ?? _extractIdFromUrl(recibo.logoUrl);
+    final displayUpc = normalizeAlphanumericUpc10(
+      recibo.upc,
+      seed: recibo.folio,
+    );
+    final productLegend = _resolveProductLegend(
+      context,
+      recibo,
+      resolvedServiceId,
+    );
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 24),
@@ -498,8 +537,10 @@ class _ReciboTransaccionWidgetState extends State<ReciboTransaccionWidget> {
           _buildDetailRow('Cuenta de cargo:', recibo.cuentaCargoEnmascarada),
           _buildDetailRow(
             'UPC:',
-            recibo.upc.isNotEmpty ? recibo.upc : 'N/A',
+            displayUpc,
             isMono: true,
+            isCopiable: true,
+            context: context,
           ),
           _buildDetailRow(
             'Autorización:',
@@ -569,6 +610,54 @@ class _ReciboTransaccionWidgetState extends State<ReciboTransaccionWidget> {
           ),
 
           const SizedBox(height: 12),
+
+          // Leyenda informativa del producto
+          Container(
+            key: const Key('recibo_leyenda_producto'),
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF8FAFC),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: const Color(0xFFCBD5E1)),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(
+                  Icons.description_outlined,
+                  size: 15,
+                  color: AppTheme.royalBlue,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Leyenda del producto:',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.royalBlue,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        productLegend,
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w500,
+                          color: AppTheme.textPrimary,
+                          height: 1.35,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
 
           // 6. PIE DEL COMPROBANTE: Respuesta del proveedor
           Container(

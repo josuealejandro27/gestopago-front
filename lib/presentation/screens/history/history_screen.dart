@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../domain/entities/product_entity.dart';
 import '../../../domain/entities/transaction_entity.dart';
+import '../../providers/catalog_provider.dart';
 import '../../providers/history_provider.dart';
 import '../../widgets/recibo_transaccion_widget.dart';
 import '../../widgets/servicio_logo_widget.dart';
@@ -39,9 +41,30 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final detail = await history.loadOperationDetail(item.folio) ?? item;
     if (!mounted) return;
 
+    String? catalogLegend;
+    try {
+      final products = context.read<CatalogProvider>().allProducts;
+      ProductEntity? matched;
+      for (final p in products) {
+        if (p.idProducto == detail.idProducto &&
+            (detail.idServicio <= 0 || p.idServicio == detail.idServicio)) {
+          matched = p;
+          break;
+        }
+      }
+      matched ??= products.cast<ProductEntity?>().firstWhere(
+            (p) =>
+                p!.idProducto == detail.idProducto ||
+                p.producto.trim().toLowerCase() ==
+                    detail.nombreProducto.trim().toLowerCase(),
+            orElse: () => null,
+          );
+      catalogLegend = matched?.legend;
+    } catch (_) {}
+
     await ReciboTransaccionWidget.show(
       context,
-      recibo: detail.toComprobanteRecibo(),
+      recibo: detail.toComprobanteRecibo(fallbackLeyenda: catalogLegend),
       idServicio: item.idServicio,
     );
   }

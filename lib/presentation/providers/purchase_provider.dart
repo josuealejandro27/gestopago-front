@@ -229,7 +229,7 @@ class PurchaseProvider extends ChangeNotifier {
       referencia: _referencia,
       bandera: product.banderaOperativa,
       pin: _pin,
-      upc: _customUpc ?? product.upc,
+      upc: _customUpc,
       idempotencyKey: _currentIdempotencyKey,
       otpAuthToken: _otpAuthToken,
       otpDesafioId: _paymentOtpChallenge?.desafioId,

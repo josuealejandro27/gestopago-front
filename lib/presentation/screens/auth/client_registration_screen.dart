@@ -87,7 +87,6 @@ class _ClientRegistrationScreenState extends State<ClientRegistrationScreen> {
 
   DateTime? _fechaNacimiento = DateTime(1998, 5, 20);
   int _selectedGeneroId = 1;
-  int _selectedNacionalidadId = 1;
   int _selectedEstadoCivilId = 1;
 
   // Etapa 2: Contacto
@@ -138,16 +137,15 @@ class _ClientRegistrationScreenState extends State<ClientRegistrationScreen> {
 
   // Etapa 4: Perfil laboral y seguridad
   final _empresaFieldKey = GlobalKey<FormFieldState<String>>();
-  final _ingresoMensualFieldKey = GlobalKey<FormFieldState<String>>();
   final _passwordFieldKey = GlobalKey<FormFieldState<String>>();
 
   final _empresaFocusNode = FocusNode();
-  final _ingresoMensualFocusNode = FocusNode();
   final _passwordFocusNode = FocusNode();
 
   String _selectedOcupacion = 'Empleado del Sector Privado';
   final _empresaCtrl = TextEditingController(text: 'Corporativo Nacional');
-  final _ingresoMensualCtrl = TextEditingController(text: '25000.00');
+  double _selectedIngresoMensual =
+      MexicoGeographyData.rangosIngresoMensual[1].amount;
   final _passwordCtrl = TextEditingController();
   bool _obscurePassword = true;
 
@@ -179,7 +177,6 @@ class _ClientRegistrationScreenState extends State<ClientRegistrationScreen> {
     _noExteriorFocusNode.dispose();
     _noInteriorFocusNode.dispose();
     _empresaFocusNode.dispose();
-    _ingresoMensualFocusNode.dispose();
     _passwordFocusNode.dispose();
 
     _nombreCtrl.dispose();
@@ -200,7 +197,6 @@ class _ClientRegistrationScreenState extends State<ClientRegistrationScreen> {
     _noExteriorCtrl.dispose();
     _noInteriorCtrl.dispose();
     _empresaCtrl.dispose();
-    _ingresoMensualCtrl.dispose();
     _passwordCtrl.dispose();
     super.dispose();
   }
@@ -567,7 +563,6 @@ class _ClientRegistrationScreenState extends State<ClientRegistrationScreen> {
 
     final workFieldsValid = _validateFieldsSequentially([
       _ValidatedFieldRef(_empresaFieldKey, _empresaFocusNode),
-      _ValidatedFieldRef(_ingresoMensualFieldKey, _ingresoMensualFocusNode),
       _ValidatedFieldRef(_passwordFieldKey, _passwordFocusNode),
     ]);
     if (!workFieldsValid) return;
@@ -604,6 +599,10 @@ class _ClientRegistrationScreenState extends State<ClientRegistrationScreen> {
 
     final fullCalle =
         '$_selectedTipoVialidad ${_calleCtrl.text.trim()}'.trim();
+    final matchedPais = auth.paises.where(
+      (p) => p.nombre.trim().toLowerCase() == _selectedPais.trim().toLowerCase(),
+    );
+    final nacionalidadId = matchedPais.isNotEmpty ? matchedPais.first.id : 1;
 
     final params = ClienteRegistrationParams(
       nombre: _nombreCtrl.text.trim(),
@@ -616,7 +615,7 @@ class _ClientRegistrationScreenState extends State<ClientRegistrationScreen> {
       curp: _curpCtrl.text.trim().toUpperCase(),
       rfc: _rfcCtrl.text.trim().toUpperCase(),
       generoId: _selectedGeneroId,
-      nacionalidadId: _selectedNacionalidadId,
+      nacionalidadId: nacionalidadId,
       estadoCivilId: _selectedEstadoCivilId,
       correo: _correoCtrl.text.trim(),
       lada: _selectedLada,
@@ -636,7 +635,7 @@ class _ClientRegistrationScreenState extends State<ClientRegistrationScreen> {
       pais: _selectedPais,
       ocupacion: _selectedOcupacion,
       empresa: _empresaCtrl.text.trim(),
-      ingresoMensual: double.parse(_ingresoMensualCtrl.text.trim()),
+      ingresoMensual: _selectedIngresoMensual,
       password: _passwordCtrl.text,
     );
 
@@ -691,16 +690,6 @@ class _ClientRegistrationScreenState extends State<ClientRegistrationScreen> {
             CatalogOptionEntity(id: 2, nombre: 'Femenino'),
             CatalogOptionEntity(id: 3, nombre: 'Otro'),
             CatalogOptionEntity(id: 10, nombre: 'Prefiero no decirlo'),
-          ];
-    final paises = auth.paises.isNotEmpty
-        ? auth.paises
-        : const [
-            CatalogOptionEntity(id: 1, nombre: 'México'),
-            CatalogOptionEntity(id: 2, nombre: 'Estados Unidos'),
-            CatalogOptionEntity(id: 3, nombre: 'Canadá'),
-            CatalogOptionEntity(id: 4, nombre: 'España'),
-            CatalogOptionEntity(id: 5, nombre: 'Colombia'),
-            CatalogOptionEntity(id: 6, nombre: 'Argentina'),
           ];
     final estadosCiviles = auth.estadosCiviles.isNotEmpty
         ? auth.estadosCiviles
@@ -761,7 +750,6 @@ class _ClientRegistrationScreenState extends State<ClientRegistrationScreen> {
                       autovalidateMode: AutovalidateMode.disabled,
                       child: _buildActiveStepContent(
                         generos: generos,
-                        paises: paises,
                         estadosCiviles: estadosCiviles,
                       ),
                     ),
@@ -996,14 +984,12 @@ class _ClientRegistrationScreenState extends State<ClientRegistrationScreen> {
 
   Widget _buildActiveStepContent({
     required List<CatalogOptionEntity> generos,
-    required List<CatalogOptionEntity> paises,
     required List<CatalogOptionEntity> estadosCiviles,
   }) {
     switch (_currentStep) {
       case 0:
         return _buildStep1PersonalData(
           generos: generos,
-          paises: paises,
           estadosCiviles: estadosCiviles,
         );
       case 1:
@@ -1017,7 +1003,6 @@ class _ClientRegistrationScreenState extends State<ClientRegistrationScreen> {
 
   Widget _buildStep1PersonalData({
     required List<CatalogOptionEntity> generos,
-    required List<CatalogOptionEntity> paises,
     required List<CatalogOptionEntity> estadosCiviles,
   }) {
     return Column(
@@ -1140,29 +1125,6 @@ class _ClientRegistrationScreenState extends State<ClientRegistrationScreen> {
             onChanged: (v) {
               if (v != null) {
                 setState(() => _selectedGeneroId = v);
-              }
-            },
-          ),
-          DropdownButtonFormField<int>(
-            initialValue: paises.any((p) => p.id == _selectedNacionalidadId)
-                ? _selectedNacionalidadId
-                : paises.first.id,
-            isExpanded: true,
-            decoration: const InputDecoration(
-              labelText: 'Nacionalidad / País *',
-              prefixIcon: Icon(Icons.flag_outlined),
-            ),
-            items: paises
-                .map(
-                  (p) => DropdownMenuItem(
-                    value: p.id,
-                    child: Text(p.nombre, overflow: TextOverflow.ellipsis),
-                  ),
-                )
-                .toList(),
-            onChanged: (v) {
-              if (v != null) {
-                setState(() => _selectedNacionalidadId = v);
               }
             },
           ),
@@ -1702,23 +1664,30 @@ class _ClientRegistrationScreenState extends State<ClientRegistrationScreen> {
               maxLength: 250,
             ),
           ),
-          TextFormField(
-            key: _ingresoMensualFieldKey,
-            focusNode: _ingresoMensualFocusNode,
-            controller: _ingresoMensualCtrl,
-            autovalidateMode: AutovalidateMode.onUserInteraction,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            inputFormatters: AppInputFormatters.decimalAmount(maxIntegers: 6),
+          DropdownButtonFormField<double>(
+            key: const Key('reg_ingreso_mensual_field'),
+            initialValue: _selectedIngresoMensual,
+            isExpanded: true,
             decoration: const InputDecoration(
               labelText: 'Ingreso Mensual (MXN) *',
               prefixIcon: Icon(Icons.attach_money_rounded),
-              helperText: 'Ingreso mensual bruto',
+              helperText: 'Selecciona tu rango de ingreso mensual',
             ),
-            validator: (v) => InputValidators.validateDecimalAmount(
-              v,
-              fieldName: 'El ingreso mensual',
-              maxIntegers: 6,
-            ),
+            items: MexicoGeographyData.rangosIngresoMensual
+                .map(
+                  (r) => DropdownMenuItem<double>(
+                    value: r.amount,
+                    child: Text(r.label, overflow: TextOverflow.ellipsis),
+                  ),
+                )
+                .toList(),
+            onChanged: (v) {
+              if (v != null) {
+                setState(() => _selectedIngresoMensual = v);
+              }
+            },
+            validator: (v) =>
+                v == null ? 'Selecciona tu rango de ingreso mensual' : null,
           ),
         ]),
         KeyedSubtree(

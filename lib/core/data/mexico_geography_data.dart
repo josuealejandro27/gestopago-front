@@ -1222,6 +1222,25 @@ class MexicoGeographyData {
     _CpRangeRule(98600, 98999, 'Zacatecas', 'Guadalupe'),
     _CpRangeRule(99000, 99999, 'Zacatecas', 'Fresnillo'),
   ];
+
+  /// Catálogo de rangos de ingreso mensual en incrementos de $5,000 MXN.
+  static const List<IncomeRangeOption> rangosIngresoMensual = [
+    IncomeRangeOption(label: 'Menor a \$5,000 MXN', amount: 4000.0),
+    IncomeRangeOption(label: '\$5,000 a \$10,000 MXN', amount: 7500.0),
+    IncomeRangeOption(label: '\$10,000 a \$15,000 MXN', amount: 12500.0),
+    IncomeRangeOption(label: '\$15,000 a \$20,000 MXN', amount: 17500.0),
+    IncomeRangeOption(label: '\$20,000 a \$25,000 MXN', amount: 22500.0),
+    IncomeRangeOption(label: '\$25,000 a \$30,000 MXN', amount: 27500.0),
+    IncomeRangeOption(label: 'Mayor a \$30,000 MXN', amount: 35000.0),
+  ];
+}
+
+/// Opción de catálogo para rango de ingreso mensual en incrementos de $5,000 MXN.
+class IncomeRangeOption {
+  final String label;
+  final double amount;
+
+  const IncomeRangeOption({required this.label, required this.amount});
 }
 
 /// Resultado de autocompletado geográfico por Código Postal.

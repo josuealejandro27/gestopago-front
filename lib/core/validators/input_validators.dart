@@ -356,14 +356,14 @@ class InputValidators {
     return null;
   }
 
-  /// Valida código UPC de pago (opcional: si se envía, debe tener exactamente 10 dígitos numéricos).
+  /// Valida código UPC de pago (opcional: si se envía, debe ser una cadena alfanumérica de 10 caracteres con letras).
   static String? validateUpcOptional(String? value) {
     if (value == null || value.trim().isEmpty) {
       return null;
     }
     final trimmed = value.trim();
-    if (!_digitsOnlyRegex.hasMatch(trimmed) || trimmed.length != 10) {
-      return 'El UPC debe tener exactamente 10 dígitos numéricos';
+    if (!RegExp(r'^(?=.*[A-Za-z])[A-Za-z0-9]{10}$').hasMatch(trimmed)) {
+      return 'El UPC debe ser una cadena alfanumérica de exactamente 10 caracteres (no solo números)';
     }
     return null;
   }

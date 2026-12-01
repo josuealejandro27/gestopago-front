@@ -677,6 +677,7 @@ class _PurchaseModalSheetState extends State<PurchaseModalSheet> {
       fallbackLogoUrl: product?.logoUrl,
       fallbackReference: purchase.referencia,
       fallbackUpc: product?.upc,
+      fallbackLeyenda: product?.legend,
     );
     return ReciboTransaccionWidget(
       recibo: recibo,
@@ -695,6 +696,7 @@ class _PurchaseModalSheetState extends State<PurchaseModalSheet> {
             fallbackLogoUrl: product?.logoUrl,
             fallbackReference: purchase.referencia,
             fallbackUpc: product?.upc,
+            fallbackLeyenda: product?.legend,
           )
         : ComprobanteReciboEntity(
             tituloRecibo: 'PAGO RECHAZADO',
@@ -710,7 +712,10 @@ class _PurchaseModalSheetState extends State<PurchaseModalSheet> {
             nombreProducto: product?.producto ?? 'Operación de Pago',
             logoUrl: product?.logoUrl ?? '',
             referencia: purchase.referencia,
-            upc: product?.upc ?? 'N/A',
+            upc: normalizeAlphanumericUpc10(
+              null,
+              seed: purchase.currentIdempotencyKey,
+            ),
             autorizacion: '-1',
             codigoRespuestaProveedor: '-1',
             respuestaProveedor: sanitizeProviderMessage(purchase.errorMessage ??
@@ -718,6 +723,7 @@ class _PurchaseModalSheetState extends State<PurchaseModalSheet> {
             mensajeProveedor: sanitizeProviderMessage(purchase.errorMessage ?? ''),
             fechaEnvio: DateTime.now(),
             fecha: DateTime.now(),
+            leyenda: sanitizeProductLegend(product?.legend),
           );
 
     return ReciboTransaccionWidget(
@@ -794,6 +800,11 @@ class _PurchaseModalSheetState extends State<PurchaseModalSheet> {
           ),
           if (res?.folio.isNotEmpty == true)
             _buildReceiptRow('Folio en Custodia', res!.folio),
+          _buildReceiptRow(
+            'Leyenda del producto',
+            sanitizeProductLegend(purchase.selectedProduct?.legend) ??
+                'Servicio operado vía GestoPago. Conserva este comprobante para cualquier aclaración.',
+          ),
           const SizedBox(height: 16),
 
           ElevatedButton.icon(

@@ -5,8 +5,11 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/validators/input_formatters.dart';
 import '../../../core/validators/input_validators.dart';
 import '../../../domain/entities/client_account_entity.dart';
+import '../../../domain/entities/product_entity.dart';
 import '../../providers/auth_session_provider.dart';
+import '../../providers/catalog_provider.dart';
 import '../../providers/purchase_provider.dart';
+import '../../widgets/recibo_transaccion_widget.dart';
 
 /// Pantalla responsiva de Administración de Sesión Única, Cuentas Bancarias
 /// y Verificador de Transacciones en Custodia (Módulos 1 y 4).
@@ -688,27 +691,40 @@ class _SessionProfileScreenState extends State<SessionProfileScreen> {
                                     );
                                     if (!context.mounted) return;
                                     if (res != null) {
-                                      showDialog<void>(
-                                        context: context,
-                                        builder: (ctx) => AlertDialog(
-                                          title: Text(
-                                            'Estado Real: ${res.estadoRaw}',
-                                          ),
-                                          content: Text(
-                                            '• Folio: ${res.folio}\n'
-                                            '• IdempotencyKey: ${res.idempotencyKey}\n'
-                                            '• Monto: ${_currencyFormat.format(res.monto)} MXN\n'
-                                            '• Folio Proveedor: ${res.folioProveedor ?? "En custodia / N/A"}\n'
-                                            '• Mensaje: ${res.mensajeProveedor ?? "Sin mensaje"}',
-                                          ),
-                                          actions: [
-                                            ElevatedButton(
-                                              onPressed: () =>
-                                                  Navigator.of(ctx).pop(),
-                                              child: const Text('Cerrar'),
-                                            ),
-                                          ],
+                                      ProductEntity? matchedProduct;
+                                      try {
+                                        final products = context
+                                            .read<CatalogProvider>()
+                                            .allProducts;
+                                        final prodName = (res.nombreProducto ?? '')
+                                            .trim()
+                                            .toLowerCase();
+                                        if (prodName.isNotEmpty) {
+                                          matchedProduct = products
+                                              .cast<ProductEntity?>()
+                                              .firstWhere(
+                                                (p) =>
+                                                    p!.producto
+                                                        .trim()
+                                                        .toLowerCase() ==
+                                                    prodName,
+                                                orElse: () => null,
+                                              );
+                                        }
+                                      } catch (_) {}
+                                      await ReciboTransaccionWidget.show(
+                                        context,
+                                        recibo: res.toComprobanteRecibo(
+                                          fallbackServiceName:
+                                              matchedProduct?.servicio,
+                                          fallbackProductName:
+                                              matchedProduct?.producto,
+                                          fallbackLogoUrl:
+                                              matchedProduct?.logoUrl,
+                                          fallbackLeyenda:
+                                              matchedProduct?.legend,
                                         ),
+                                        idServicio: matchedProduct?.idServicio,
                                       );
                                     }
                                   },
