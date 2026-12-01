@@ -16,6 +16,10 @@ COPY . .
 ARG API_BASE_URL=https://prueba-gestopago.onrender.com
 RUN flutter build web --release --dart-define=API_BASE_URL=${API_BASE_URL}
 
+RUN BUILD_V=$(date +%s) \
+    && sed -i "s|flutter_bootstrap\.js|flutter_bootstrap.js?v=${BUILD_V}|g" build/web/index.html \
+    && sed -i "s|\"main\.dart\.js\"|\"main.dart.js?v=${BUILD_V}\"|g" build/web/flutter_bootstrap.js
+
 # ==============================================================
 # Etapa 2: Servidor Web Nginx ligero y compatible con Railway
 # ==============================================================
