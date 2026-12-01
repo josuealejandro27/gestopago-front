@@ -323,7 +323,7 @@ void main() {
   );
 
   testWidgets(
-    'ClientRegistrationScreen omite campo de Saldo Inicial y ClienteRegistrationParams usa 500.0 por defecto',
+    'ClientRegistrationScreen valida campo por campo, avanza en 4 etapas bloqueando incompletos y autocompleta por CP',
     (WidgetTester tester) async {
       final params = ClienteRegistrationParams(
         nombre: 'Juan',
@@ -353,7 +353,7 @@ void main() {
       expect(params.saldoInicial, 500.0);
       expect(params.toJson()['saldoInicial'], 500.0);
 
-      tester.view.physicalSize = const Size(1280, 1024);
+      tester.view.physicalSize = const Size(360, 640);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() {
         tester.view.resetPhysicalSize();
@@ -388,13 +388,139 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Saldo Inicial de Cuenta (MXN) *'), findsNothing);
+      // Etapa 1 visible, cero overflow
+      expect(tester.takeException(), isNull);
+      expect(find.text('1. Datos Personales'), findsOneWidget);
+      expect(find.text('Paso 1 de 4 — Datos Personales'), findsOneWidget);
+      expect(find.text('2. Contacto (Correo y Teléfonos)'), findsNothing);
+
+      // Validación uno por uno: escribir valor inválido en Primer Nombre SOLO muestra error de nombre
+      await tester.enterText(find.byKey(const Key('reg_nombre_field')), 'Jo');
+      await tester.pump();
+      expect(
+        find.text('El nombre debe tener entre 3 y 52 caracteres (actual: 2)'),
+        findsOneWidget,
+      );
+      expect(find.text('El apellido paterno es obligatorio'), findsNothing);
+      expect(find.text('La CURP es obligatoria'), findsNothing);
+      expect(find.text('El RFC es obligatorio'), findsNothing);
+
+      // Corregir nombre y presionar Siguiente: bloquea avance y marca SOLO apellido paterno
+      await tester.enterText(find.byKey(const Key('reg_nombre_field')), 'Juan');
+      await tester.pump();
+      final nextBtn = find.byKey(const Key('reg_next_step_button'));
+      await tester.ensureVisible(nextBtn);
+      await tester.tap(nextBtn);
+      await tester.pumpAndSettle();
+
+      expect(find.text('1. Datos Personales'), findsOneWidget);
+      expect(find.text('2. Contacto (Correo y Teléfonos)'), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('reg_apellido_paterno_field')),
+          matching: find.text('El apellido paterno es obligatorio'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('La CURP es obligatoria'), findsNothing);
+
+      // Llenar todos los campos obligatorios de Etapa 1 y avanzar a Etapa 2
+      await tester.enterText(
+        find.byKey(const Key('reg_apellido_paterno_field')),
+        'Perez',
+      );
+      await tester.enterText(
+        find.byKey(const Key('reg_apellido_materno_field')),
+        'Lopez',
+      );
+      await tester.enterText(
+        find.byKey(const Key('reg_curp_field')),
+        'PELJ980520HDFRRN01',
+      );
+      await tester.enterText(
+        find.byKey(const Key('reg_rfc_field')),
+        'PELJ980520AB1',
+      );
+      await tester.pump();
+      await tester.ensureVisible(nextBtn);
+      await tester.tap(nextBtn);
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('2. Contacto (Correo y Teléfonos)'), findsOneWidget);
+
+      // Bloquear avance en Etapa 2 vacía
+      await tester.ensureVisible(nextBtn);
+      await tester.tap(nextBtn);
+      await tester.pumpAndSettle();
+      expect(find.text('2. Contacto (Correo y Teléfonos)'), findsOneWidget);
+      expect(find.text('3. Domicilio del Titular'), findsNothing);
+
+      // Llenar Etapa 2 y avanzar a Etapa 3
+      await tester.enterText(
+        find.byKey(const Key('reg_correo_field')),
+        'juan.perez@outlook.com',
+      );
+      await tester.enterText(
+        find.byKey(const Key('reg_telefono_field')),
+        '5512345678',
+      );
+      await tester.pump();
+      await tester.ensureVisible(nextBtn);
+      await tester.tap(nextBtn);
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('3. Domicilio del Titular'), findsOneWidget);
+
+      // Bloquear avance en Etapa 3 vacía
+      await tester.ensureVisible(nextBtn);
+      await tester.tap(nextBtn);
+      await tester.pumpAndSettle();
+      expect(find.text('3. Domicilio del Titular'), findsOneWidget);
+      expect(find.text('4. Datos Laborales y Contraseña Segura'), findsNothing);
+
+      // Capturar CP 37800: autocompleta Guanajuato, Dolores Hidalgo y Colonia
+      final cpField = find.byKey(const Key('reg_cp_field'));
+      await tester.ensureVisible(cpField);
+      await tester.enterText(cpField, '37800');
+      await tester.pumpAndSettle();
+
+      expect(find.text('Guanajuato'), findsOneWidget);
+      expect(find.text('Dolores Hidalgo'), findsOneWidget);
+      expect(find.byKey(const Key('reg_colonia_field')), findsOneWidget);
+
+      // Escribir Calle libre y No. Exterior y avanzar a Etapa 4
+      final calleField = find.byKey(const Key('reg_calle_field'));
+      await tester.ensureVisible(calleField);
+      await tester.enterText(calleField, 'Hidalgo');
+      final noExtField = find.byKey(const Key('reg_no_exterior_field'));
+      await tester.ensureVisible(noExtField);
+      await tester.enterText(noExtField, '42');
+      await tester.pump();
+
+      await tester.ensureVisible(nextBtn);
+      await tester.tap(nextBtn);
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
       expect(
         find.text('4. Datos Laborales y Contraseña Segura'),
         findsOneWidget,
       );
-      // Limpiar excepciones de layout preexistentes en dropdowns de registro fuera del alcance de este cambio.
-      while (tester.takeException() != null) {}
+      expect(find.text('Saldo Inicial de Cuenta (MXN) *'), findsNothing);
+      expect(find.byKey(const Key('reg_submit_button')), findsOneWidget);
+
+      // Regresar a Etapa 3 conserva el CP y la calle capturados
+      final prevBtn = find.byKey(const Key('reg_prev_step_button'));
+      await tester.ensureVisible(prevBtn);
+      await tester.tap(prevBtn);
+      await tester.pumpAndSettle();
+
+      expect(find.text('3. Domicilio del Titular'), findsOneWidget);
+      expect(find.text('37800'), findsOneWidget);
+      expect(find.text('Hidalgo'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     },
   );
 }

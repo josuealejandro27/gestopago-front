@@ -581,6 +581,53 @@ class MexicoGeographyData {
       'Bellavista',
       'San Salvador Tizatlalli',
     ],
+    // Guanajuato
+    'Dolores Hidalgo': [
+      'Centro',
+      'Lindavista',
+      'San Cristóbal',
+      'Las Flores',
+      'Vista Hermosa',
+      'Mariano Balleza',
+      'Guadalupe',
+      'San Antonio',
+    ],
+    'León': [
+      'Centro',
+      'Andrade',
+      'Jardines del Moral',
+      'Valle del Campestre',
+      'San Isidro',
+      'Gran Jardín',
+    ],
+    'Irapuato': [
+      'Centro',
+      'Las Reynas',
+      'Villas de Irapuato',
+      'Moderna',
+      'Los Cobos',
+    ],
+    'Celaya': [
+      'Centro',
+      'Las Fuentes',
+      'Alameda',
+      'Renacimiento',
+      'Los Pinos',
+    ],
+    'Guanajuato': [
+      'Centro',
+      'Marfil',
+      'Embajadoras',
+      'San Javier',
+      'Yerbabuena',
+    ],
+    'San Miguel de Allende': [
+      'Centro',
+      'San Antonio',
+      'Guadalupe',
+      'Independencia',
+      'Los Frailes',
+    ],
   };
 
   /// Colonias genéricas sugeridas para municipios no catalogados explícitamente.
@@ -641,6 +688,13 @@ class MexicoGeographyData {
     'Pachuca de Soto': 42000,
     'Morelia': 58000,
     'Oaxaca de Juárez': 68000,
+    'Dolores Hidalgo': 37800,
+    'Guanajuato': 36000,
+    'Irapuato': 36500,
+    'Celaya': 38000,
+    'Salamanca': 36700,
+    'San Miguel de Allende': 37700,
+    'Silao de la Victoria': 36100,
   };
 
   /// Tipos de vialidad para componer la dirección.
@@ -791,4 +845,405 @@ class MexicoGeographyData {
   static int getCodigoPostalSugerido(String municipio) {
     return codigosPostalesReferencia[municipio] ?? 62000;
   }
+
+  /// Normaliza un nombre de estado (incluyendo variantes SEPOMEX/Zippopotam como "Distrito Federal")
+  /// hacia uno de los 32 estados oficiales de [estados].
+  static String? normalizeEstadoName(String raw) {
+    final cleaned = _stripAccents(raw.trim().toLowerCase());
+    if (cleaned.isEmpty) return null;
+
+    const aliases = <String, String>{
+      'distrito federal': 'Ciudad de México',
+      'cdmx': 'Ciudad de México',
+      'ciudad de mexico': 'Ciudad de México',
+      'mexico': 'Estado de México',
+      'estado de mexico': 'Estado de México',
+      'edomex': 'Estado de México',
+      'veracruz-llave': 'Veracruz',
+      'veracruz de ignacio de la llave': 'Veracruz',
+      'coahuila de zaragoza': 'Coahuila',
+      'michoacan de ocampo': 'Michoacán',
+      'queretaro de arteaga': 'Querétaro',
+    };
+    if (aliases.containsKey(cleaned)) {
+      return aliases[cleaned];
+    }
+
+    for (final estado in estados) {
+      if (_stripAccents(estado.toLowerCase()) == cleaned) {
+        return estado;
+      }
+    }
+    return null;
+  }
+
+  /// Quita acentos y diéresis para comparaciones tolerantes a tildes.
+  static String stripAccents(String input) => _stripAccents(input);
+
+  static String _stripAccents(String input) {
+    const map = <String, String>{
+      'á': 'a',
+      'à': 'a',
+      'ä': 'a',
+      'â': 'a',
+      'é': 'e',
+      'è': 'e',
+      'ë': 'e',
+      'ê': 'e',
+      'í': 'i',
+      'ì': 'i',
+      'ï': 'i',
+      'î': 'i',
+      'ó': 'o',
+      'ò': 'o',
+      'ö': 'o',
+      'ô': 'o',
+      'ú': 'u',
+      'ù': 'u',
+      'ü': 'u',
+      'û': 'u',
+      'ñ': 'n',
+      'Á': 'A',
+      'À': 'A',
+      'Ä': 'A',
+      'Â': 'A',
+      'É': 'E',
+      'È': 'E',
+      'Ë': 'E',
+      'Ê': 'E',
+      'Í': 'I',
+      'Ì': 'I',
+      'Ï': 'I',
+      'Î': 'I',
+      'Ó': 'O',
+      'Ò': 'O',
+      'Ö': 'O',
+      'Ô': 'O',
+      'Ú': 'U',
+      'Ù': 'U',
+      'Ü': 'U',
+      'Û': 'U',
+      'Ñ': 'N',
+    };
+    final sb = StringBuffer();
+    for (var i = 0; i < input.length; i++) {
+      final ch = input[i];
+      sb.write(map[ch] ?? ch);
+    }
+    return sb.toString();
+  }
+
+  /// Resuelve instantáneamente Estado, Municipio/Alcaldía y Colonias sugeridas
+  /// a partir de un Código Postal mexicano de 5 dígitos (catálogo offline SEPOMEX).
+  static PostalCodeLookupResult? lookupPostalCodeOffline(String rawCp) {
+    final trimmed = rawCp.trim();
+    if (!RegExp(r'^\d{5}$').hasMatch(trimmed)) return null;
+    final cp = int.tryParse(trimmed);
+    if (cp == null || cp < 1000 || cp > 99999) return null;
+
+    for (final rule in _cpRangeRules) {
+      if (cp >= rule.start && cp <= rule.end) {
+        final estado = rule.estado;
+        final validMunicipios = getMunicipios(estado);
+        final municipio = validMunicipios.contains(rule.municipio)
+            ? rule.municipio
+            : validMunicipios.first;
+        final exactColonias = _exactCpColonias[trimmed] ?? const <String>[];
+        final merged = mergeColonias(exactColonias, getColonias(municipio));
+        return PostalCodeLookupResult(
+          estado: estado,
+          municipio: municipio,
+          colonias: merged,
+          fromOnlineApi: false,
+        );
+      }
+    }
+    return null;
+  }
+
+  /// Une colonias exactas con el catálogo del municipio sin duplicados ni vacíos.
+  static List<String> mergeColonias(
+    List<String> primary,
+    List<String> fallback,
+  ) {
+    final seen = <String>{};
+    final result = <String>[];
+    for (final item in [...primary, ...fallback]) {
+      final trimmed = item.trim();
+      if (trimmed.isEmpty) continue;
+      final key = _stripAccents(trimmed.toLowerCase());
+      if (seen.add(key)) {
+        result.add(trimmed);
+      }
+    }
+    return result.isEmpty ? List<String>.from(coloniasGenericas) : result;
+  }
+
+  static const Map<String, List<String>> _exactCpColonias = {
+    '03100': ['Del Valle Centro', 'Del Valle Norte', 'Del Valle Sur'],
+    '06700': ['Roma Norte'],
+    '11560': ['Polanco'],
+    '37800': [
+      'Centro',
+      'Las Flores',
+      'Vista Hermosa',
+      'Lindavista',
+      'San Cristóbal',
+    ],
+    '62000': ['Centro', 'Lomas de Cortés', 'Delicias'],
+  };
+
+  static const List<_CpRangeRule> _cpRangeRules = [
+    // Ciudad de México (16 alcaldías por prefijo)
+    _CpRangeRule(1000, 1999, 'Ciudad de México', 'Álvaro Obregón'),
+    _CpRangeRule(2000, 2999, 'Ciudad de México', 'Azcapotzalco'),
+    _CpRangeRule(3000, 3999, 'Ciudad de México', 'Benito Juárez'),
+    _CpRangeRule(4000, 4999, 'Ciudad de México', 'Coyoacán'),
+    _CpRangeRule(5000, 5999, 'Ciudad de México', 'Cuajimalpa de Morelos'),
+    _CpRangeRule(6000, 6999, 'Ciudad de México', 'Cuauhtémoc'),
+    _CpRangeRule(7000, 7999, 'Ciudad de México', 'Gustavo A. Madero'),
+    _CpRangeRule(8000, 8999, 'Ciudad de México', 'Iztacalco'),
+    _CpRangeRule(9000, 9999, 'Ciudad de México', 'Iztapalapa'),
+    _CpRangeRule(10000, 10999, 'Ciudad de México', 'La Magdalena Contreras'),
+    _CpRangeRule(11000, 11999, 'Ciudad de México', 'Miguel Hidalgo'),
+    _CpRangeRule(12000, 12999, 'Ciudad de México', 'Milpa Alta'),
+    _CpRangeRule(13000, 13999, 'Ciudad de México', 'Tláhuac'),
+    _CpRangeRule(14000, 14999, 'Ciudad de México', 'Tlalpan'),
+    _CpRangeRule(15000, 15999, 'Ciudad de México', 'Venustiano Carranza'),
+    _CpRangeRule(16000, 16999, 'Ciudad de México', 'Xochimilco'),
+
+    // Aguascalientes
+    _CpRangeRule(20000, 20899, 'Aguascalientes', 'Aguascalientes'),
+    _CpRangeRule(20900, 20999, 'Aguascalientes', 'Jesús María'),
+
+    // Baja California
+    _CpRangeRule(21000, 21999, 'Baja California', 'Mexicali'),
+    _CpRangeRule(22000, 22699, 'Baja California', 'Tijuana'),
+    _CpRangeRule(22700, 22749, 'Baja California', 'Playas de Rosarito'),
+    _CpRangeRule(22750, 22999, 'Baja California', 'Ensenada'),
+
+    // Baja California Sur
+    _CpRangeRule(23000, 23399, 'Baja California Sur', 'La Paz'),
+    _CpRangeRule(23400, 23599, 'Baja California Sur', 'Los Cabos'),
+    _CpRangeRule(23600, 23999, 'Baja California Sur', 'Comondú'),
+
+    // Campeche
+    _CpRangeRule(24000, 24109, 'Campeche', 'Campeche'),
+    _CpRangeRule(24110, 24399, 'Campeche', 'Carmen'),
+    _CpRangeRule(24400, 24999, 'Campeche', 'Champotón'),
+
+    // Coahuila
+    _CpRangeRule(25000, 25899, 'Coahuila', 'Saltillo'),
+    _CpRangeRule(25900, 25999, 'Coahuila', 'Ramos Arizpe'),
+    _CpRangeRule(26000, 26199, 'Coahuila', 'Piedras Negras'),
+    _CpRangeRule(26200, 26999, 'Coahuila', 'Acuña'),
+    _CpRangeRule(27000, 27499, 'Coahuila', 'Torreón'),
+    _CpRangeRule(27500, 27999, 'Coahuila', 'Matamoros'),
+
+    // Colima
+    _CpRangeRule(28000, 28199, 'Colima', 'Colima'),
+    _CpRangeRule(28200, 28899, 'Colima', 'Manzanillo'),
+    _CpRangeRule(28900, 28999, 'Colima', 'Villa de Álvarez'),
+
+    // Chiapas
+    _CpRangeRule(29000, 29299, 'Chiapas', 'Tuxtla Gutiérrez'),
+    _CpRangeRule(29300, 29999, 'Chiapas', 'San Cristóbal de las Casas'),
+    _CpRangeRule(30000, 30699, 'Chiapas', 'Comitán de Domínguez'),
+    _CpRangeRule(30700, 30999, 'Chiapas', 'Tapachula'),
+
+    // Chihuahua
+    _CpRangeRule(31000, 31499, 'Chihuahua', 'Chihuahua'),
+    _CpRangeRule(31500, 31999, 'Chihuahua', 'Cuauhtémoc'),
+    _CpRangeRule(32000, 32999, 'Chihuahua', 'Juárez'),
+    _CpRangeRule(33000, 33799, 'Chihuahua', 'Delicias'),
+    _CpRangeRule(33800, 33999, 'Chihuahua', 'Hidalgo del Parral'),
+
+    // Durango
+    _CpRangeRule(34000, 34999, 'Durango', 'Durango'),
+    _CpRangeRule(35000, 35149, 'Durango', 'Gómez Palacio'),
+    _CpRangeRule(35150, 35999, 'Durango', 'Lerdo'),
+
+    // Guanajuato
+    _CpRangeRule(36000, 36099, 'Guanajuato', 'Guanajuato'),
+    _CpRangeRule(36100, 36299, 'Guanajuato', 'Silao de la Victoria'),
+    _CpRangeRule(36300, 36499, 'Guanajuato', 'San Francisco del Rincón'),
+    _CpRangeRule(36500, 36699, 'Guanajuato', 'Irapuato'),
+    _CpRangeRule(36700, 36999, 'Guanajuato', 'Salamanca'),
+    _CpRangeRule(37000, 37699, 'Guanajuato', 'León'),
+    _CpRangeRule(37700, 37799, 'Guanajuato', 'San Miguel de Allende'),
+    _CpRangeRule(37800, 37899, 'Guanajuato', 'Dolores Hidalgo'),
+    _CpRangeRule(38000, 38299, 'Guanajuato', 'Celaya'),
+    _CpRangeRule(38300, 38399, 'Guanajuato', 'Cortazar'),
+    _CpRangeRule(38400, 38999, 'Guanajuato', 'Valle de Santiago'),
+
+    // Guerrero
+    _CpRangeRule(39000, 39299, 'Guerrero', 'Chilpancingo de los Bravo'),
+    _CpRangeRule(39300, 39999, 'Guerrero', 'Acapulco de Juárez'),
+    _CpRangeRule(40000, 40799, 'Guerrero', 'Iguala de la Independencia'),
+    _CpRangeRule(40800, 41999, 'Guerrero', 'Zihuatanejo de Azueta'),
+
+    // Hidalgo
+    _CpRangeRule(42000, 42179, 'Hidalgo', 'Pachuca de Soto'),
+    _CpRangeRule(42180, 42299, 'Hidalgo', 'Mineral de la Reforma'),
+    _CpRangeRule(42300, 42799, 'Hidalgo', 'Ixmiquilpan'),
+    _CpRangeRule(42800, 43599, 'Hidalgo', 'Tula de Allende'),
+    _CpRangeRule(43600, 43999, 'Hidalgo', 'Tulancingo de Bravo'),
+
+    // Jalisco
+    _CpRangeRule(44000, 44999, 'Jalisco', 'Guadalajara'),
+    _CpRangeRule(45000, 45499, 'Jalisco', 'Zapopan'),
+    _CpRangeRule(45500, 45599, 'Jalisco', 'San Pedro Tlaquepaque'),
+    _CpRangeRule(45600, 45679, 'Jalisco', 'Tonalá'),
+    _CpRangeRule(45680, 45899, 'Jalisco', 'El Salto'),
+    _CpRangeRule(45900, 48299, 'Jalisco', 'Ocotlán'),
+    _CpRangeRule(48300, 48999, 'Jalisco', 'Puerto Vallarta'),
+    _CpRangeRule(49000, 49999, 'Jalisco', 'Ciudad Guzmán'),
+
+    // Estado de México
+    _CpRangeRule(50000, 52139, 'Estado de México', 'Toluca'),
+    _CpRangeRule(52140, 52199, 'Estado de México', 'Metepec'),
+    _CpRangeRule(52200, 52759, 'Estado de México', 'Toluca'),
+    _CpRangeRule(52760, 52999, 'Estado de México', 'Huixquilucan'),
+    _CpRangeRule(53000, 53999, 'Estado de México', 'Naucalpan de Juárez'),
+    _CpRangeRule(54000, 54699, 'Estado de México', 'Tlalnepantla de Baz'),
+    _CpRangeRule(54700, 54999, 'Estado de México', 'Cuautitlán Izcalli'),
+    _CpRangeRule(55000, 55699, 'Estado de México', 'Ecatepec de Morelos'),
+    _CpRangeRule(55700, 55739, 'Estado de México', 'Coacalco de Berriozábal'),
+    _CpRangeRule(55740, 55999, 'Estado de México', 'Tecámac'),
+    _CpRangeRule(56000, 56499, 'Estado de México', 'Texcoco'),
+    _CpRangeRule(56500, 56699, 'Estado de México', 'Ixtapaluca'),
+    _CpRangeRule(56700, 56999, 'Estado de México', 'Chalco'),
+    _CpRangeRule(57000, 57999, 'Estado de México', 'Nezahualcóyotl'),
+
+    // Michoacán
+    _CpRangeRule(58000, 59599, 'Michoacán', 'Morelia'),
+    _CpRangeRule(59600, 59999, 'Michoacán', 'Zamora'),
+    _CpRangeRule(60000, 60899, 'Michoacán', 'Uruapan'),
+    _CpRangeRule(60900, 61499, 'Michoacán', 'Lázaro Cárdenas'),
+    _CpRangeRule(61500, 61999, 'Michoacán', 'Zitácuaro'),
+
+    // Morelos
+    _CpRangeRule(62000, 62499, 'Morelos', 'Cuernavaca'),
+    _CpRangeRule(62500, 62549, 'Morelos', 'Tepoztlán'),
+    _CpRangeRule(62550, 62579, 'Morelos', 'Jiutepec'),
+    _CpRangeRule(62580, 62599, 'Morelos', 'Temixco'),
+    _CpRangeRule(62600, 62729, 'Morelos', 'Cuernavaca'),
+    _CpRangeRule(62730, 62739, 'Morelos', 'Yautepec'),
+    _CpRangeRule(62740, 62759, 'Morelos', 'Cuautla'),
+    _CpRangeRule(62760, 62779, 'Morelos', 'Emiliano Zapata'),
+    _CpRangeRule(62780, 62789, 'Morelos', 'Zacatepec'),
+    _CpRangeRule(62790, 62799, 'Morelos', 'Xochitepec'),
+    _CpRangeRule(62800, 62999, 'Morelos', 'Jojutla'),
+
+    // Nayarit
+    _CpRangeRule(63000, 63699, 'Nayarit', 'Tepic'),
+    _CpRangeRule(63700, 63999, 'Nayarit', 'Bahía de Banderas'),
+
+    // Nuevo León
+    _CpRangeRule(64000, 65999, 'Nuevo León', 'Monterrey'),
+    _CpRangeRule(66000, 66199, 'Nuevo León', 'General Escobedo'),
+    _CpRangeRule(66200, 66299, 'Nuevo León', 'San Pedro Garza García'),
+    _CpRangeRule(66300, 66399, 'Nuevo León', 'Santa Catarina'),
+    _CpRangeRule(66400, 66599, 'Nuevo León', 'San Nicolás de los Garza'),
+    _CpRangeRule(66600, 66699, 'Nuevo León', 'Apodaca'),
+    _CpRangeRule(66700, 67999, 'Nuevo León', 'Guadalupe'),
+
+    // Oaxaca
+    _CpRangeRule(68000, 68999, 'Oaxaca', 'Oaxaca de Juárez'),
+    _CpRangeRule(69000, 69999, 'Oaxaca', 'Heroica Ciudad de Huajuapan de León'),
+    _CpRangeRule(70000, 70599, 'Oaxaca', 'Juchitán de Zaragoza'),
+    _CpRangeRule(70600, 70999, 'Oaxaca', 'Salina Cruz'),
+    _CpRangeRule(71000, 71999, 'Oaxaca', 'Santa Cruz Xoxocotlán'),
+
+    // Puebla
+    _CpRangeRule(72000, 72799, 'Puebla', 'Puebla'),
+    _CpRangeRule(72800, 72999, 'Puebla', 'San Andrés Cholula'),
+    _CpRangeRule(73000, 74199, 'Puebla', 'San Martín Texmelucan'),
+    _CpRangeRule(74200, 75699, 'Puebla', 'Atlixco'),
+    _CpRangeRule(75700, 75999, 'Puebla', 'Tehuacán'),
+
+    // Querétaro
+    _CpRangeRule(76000, 76239, 'Querétaro', 'Querétaro'),
+    _CpRangeRule(76240, 76899, 'Querétaro', 'El Marqués'),
+    _CpRangeRule(76900, 76999, 'Querétaro', 'Corregidora'),
+
+    // Quintana Roo
+    _CpRangeRule(77000, 77499, 'Quintana Roo', 'Othón P. Blanco'),
+    _CpRangeRule(77500, 77599, 'Quintana Roo', 'Benito Juárez'),
+    _CpRangeRule(77600, 77699, 'Quintana Roo', 'Cozumel'),
+    _CpRangeRule(77700, 77739, 'Quintana Roo', 'Solidaridad'),
+    _CpRangeRule(77740, 77999, 'Quintana Roo', 'Tulum'),
+
+    // San Luis Potosí
+    _CpRangeRule(78000, 78429, 'San Luis Potosí', 'San Luis Potosí'),
+    _CpRangeRule(78430, 78999, 'San Luis Potosí', 'Soledad de Graciano Sánchez'),
+    _CpRangeRule(79000, 79999, 'San Luis Potosí', 'Ciudad Valles'),
+
+    // Sinaloa
+    _CpRangeRule(80000, 81199, 'Sinaloa', 'Culiacán'),
+    _CpRangeRule(81200, 81999, 'Sinaloa', 'Ahome'),
+    _CpRangeRule(82000, 82999, 'Sinaloa', 'Mazatlán'),
+
+    // Sonora
+    _CpRangeRule(83000, 83999, 'Sonora', 'Hermosillo'),
+    _CpRangeRule(84000, 84999, 'Sonora', 'Nogales'),
+    _CpRangeRule(85000, 85999, 'Sonora', 'Cajeme'),
+
+    // Tabasco
+    _CpRangeRule(86000, 86499, 'Tabasco', 'Centro'),
+    _CpRangeRule(86500, 86999, 'Tabasco', 'Cárdenas'),
+
+    // Tamaulipas
+    _CpRangeRule(87000, 87999, 'Tamaulipas', 'Ciudad Victoria'),
+    _CpRangeRule(88000, 88499, 'Tamaulipas', 'Nuevo Laredo'),
+    _CpRangeRule(88500, 88799, 'Tamaulipas', 'Reynosa'),
+    _CpRangeRule(88800, 88999, 'Tamaulipas', 'Matamoros'),
+    _CpRangeRule(89000, 89999, 'Tamaulipas', 'Tampico'),
+
+    // Tlaxcala
+    _CpRangeRule(90000, 90299, 'Tlaxcala', 'Tlaxcala'),
+    _CpRangeRule(90300, 90499, 'Tlaxcala', 'Apizaco'),
+    _CpRangeRule(90500, 90999, 'Tlaxcala', 'Huamantla'),
+
+    // Veracruz
+    _CpRangeRule(91000, 91699, 'Veracruz', 'Xalapa'),
+    _CpRangeRule(91700, 93999, 'Veracruz', 'Veracruz'),
+    _CpRangeRule(94000, 94499, 'Veracruz', 'Orizaba'),
+    _CpRangeRule(94500, 95999, 'Veracruz', 'Córdoba'),
+    _CpRangeRule(96000, 96999, 'Veracruz', 'Coatzacoalcos'),
+
+    // Yucatán
+    _CpRangeRule(97000, 97369, 'Yucatán', 'Mérida'),
+    _CpRangeRule(97370, 97699, 'Yucatán', 'Kanasín'),
+    _CpRangeRule(97700, 97999, 'Yucatán', 'Valladolid'),
+
+    // Zacatecas
+    _CpRangeRule(98000, 98599, 'Zacatecas', 'Zacatecas'),
+    _CpRangeRule(98600, 98999, 'Zacatecas', 'Guadalupe'),
+    _CpRangeRule(99000, 99999, 'Zacatecas', 'Fresnillo'),
+  ];
+}
+
+/// Resultado de autocompletado geográfico por Código Postal.
+class PostalCodeLookupResult {
+  final String estado;
+  final String municipio;
+  final List<String> colonias;
+  final bool fromOnlineApi;
+
+  const PostalCodeLookupResult({
+    required this.estado,
+    required this.municipio,
+    required this.colonias,
+    this.fromOnlineApi = false,
+  });
+}
+
+class _CpRangeRule {
+  final int start;
+  final int end;
+  final String estado;
+  final String municipio;
+
+  const _CpRangeRule(this.start, this.end, this.estado, this.municipio);
 }

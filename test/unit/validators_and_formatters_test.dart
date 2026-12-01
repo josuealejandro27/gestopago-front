@@ -318,5 +318,46 @@ void main() {
         expect(MexicoGeographyData.getColonias('Cuernavaca'), contains('Centro'));
       },
     );
+
+    test(
+      'Autocompletado offline por Código Postal SEPOMEX resuelve Estado, Municipio y Colonias válidas',
+      () {
+        final dolores = MexicoGeographyData.lookupPostalCodeOffline('37800');
+        expect(dolores, isNotNull);
+        expect(dolores!.estado, 'Guanajuato');
+        expect(dolores.municipio, 'Dolores Hidalgo');
+        expect(dolores.colonias, isNotEmpty);
+
+        final roma = MexicoGeographyData.lookupPostalCodeOffline('06700');
+        expect(roma, isNotNull);
+        expect(roma!.estado, 'Ciudad de México');
+        expect(roma.municipio, 'Cuauhtémoc');
+        expect(roma.colonias, contains('Roma Norte'));
+
+        final cuerna = MexicoGeographyData.lookupPostalCodeOffline('62000');
+        expect(cuerna, isNotNull);
+        expect(cuerna!.estado, 'Morelos');
+        expect(cuerna.municipio, 'Cuernavaca');
+
+        final gdl = MexicoGeographyData.lookupPostalCodeOffline('44100');
+        expect(gdl, isNotNull);
+        expect(gdl!.estado, 'Jalisco');
+        expect(gdl.municipio, 'Guadalajara');
+
+        final mty = MexicoGeographyData.lookupPostalCodeOffline('64000');
+        expect(mty, isNotNull);
+        expect(mty!.estado, 'Nuevo León');
+        expect(mty.municipio, 'Monterrey');
+
+        expect(
+          MexicoGeographyData.normalizeEstadoName('Distrito Federal'),
+          'Ciudad de México',
+        );
+        expect(
+          MexicoGeographyData.normalizeEstadoName('Veracruz-Llave'),
+          'Veracruz',
+        );
+      },
+    );
   });
 }
