@@ -264,35 +264,35 @@ void main() {
     );
 
     test(
-      'Referencia de servicio (solo letras entre 15 y 36 caracteres según servicio)',
+      'Referencia de servicio (solo números entre 15 y 36 dígitos según servicio, sin letras)',
       () {
         expect(
-          InputValidators.validateServiceReferenceLetters(
-            'REFERENCIALUZCFESINNUMEROS',
+          InputValidators.validateServiceReferenceDigits(
+            '12345678901234567890',
             minLength: 15,
             maxLength: 30,
           ),
           isNull,
         );
         expect(
-          InputValidators.validateServiceReferenceLetters(
-            'CORTA',
+          InputValidators.validateServiceReferenceDigits(
+            '1234567890',
             minLength: 15,
             maxLength: 30,
           ),
           isNotNull,
         );
         expect(
-          InputValidators.validateServiceReferenceLetters(
-            'REFERENCIACON123NUMEROS',
+          InputValidators.validateServiceReferenceDigits(
+            '12345ABCDE6789012345',
             minLength: 15,
             maxLength: 30,
           ),
           isNotNull,
         );
         expect(
-          InputValidators.validateServiceReferenceLetters(
-            'REFERENCIAMUYLARGAQUEEXCEDETREINTACARACTERES',
+          InputValidators.validateServiceReferenceDigits(
+            '1234567890123456789012345678901',
             minLength: 15,
             maxLength: 30,
           ),

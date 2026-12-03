@@ -336,7 +336,7 @@ void main() {
   );
 
   testWidgets(
-    'PurchaseModalSheet en servicio (CFE) bloquea teléfono en 1111111111 y valida referencia de solo letras (15 a 30)',
+    'PurchaseModalSheet en servicio (CFE) bloquea teléfono en 1111111111 y valida referencia de solo números (15 a 30) bloqueando letras',
     (WidgetTester tester) async {
       tester.view.physicalSize = const Size(360, 640);
       tester.view.devicePixelRatio = 1.0;
@@ -428,18 +428,18 @@ void main() {
       expect(phoneField.controller?.text, equals('1111111111'));
       expect(refFieldWidget.enabled, isTrue);
 
-      // Si intenta ingresar números, el formatter solo deja pasar letras
+      // Si intenta ingresar letras, el formatter solo deja pasar números
       await tester.enterText(
         find.byKey(const Key('purchase_reference_field')),
-        'REFERENCIA12345CFELUZVALIDA',
+        '12345ABCDE6789012345',
       );
       await tester.pump();
       expect(
         refFieldWidget.controller?.text,
-        equals('REFERENCIACFELUZVALIDA'),
+        equals('123456789012345'),
       );
       expect(
-        find.textContaining('La referencia del servicio solo debe contener letras'),
+        find.textContaining('La referencia del servicio solo debe contener números'),
         findsNothing,
       );
       expect(tester.takeException(), isNull);

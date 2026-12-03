@@ -63,10 +63,10 @@ class ProductEntity extends Equatable {
     return 'Ej. REF-2026-001 (4 a 100 caracteres)';
   }
 
-  /// Longitud mínima requerida para referencias de pago de servicios (solo letras).
+  /// Longitud mínima requerida para referencias de pago de servicios (solo números).
   int get serviceReferenceMinLength => 15;
 
-  /// Longitud máxima adaptativa según la categoría/nombre del servicio (entre 15 y 36 letras).
+  /// Longitud máxima adaptativa según la categoría/nombre del servicio (entre 15 y 36 dígitos).
   int get serviceReferenceMaxLength {
     final text = '$servicio $producto'.toLowerCase();
     if (text.contains('cfe') ||
@@ -109,7 +109,7 @@ class ProductEntity extends Equatable {
     if (text.contains('cfe') ||
         text.contains('luz') ||
         text.contains('electric')) {
-      return 'Referencia de Luz / CFE (15 a $maxLen letras)';
+      return 'Referencia de Luz / CFE (15 a $maxLen dígitos)';
     }
     if (text.contains('agua') ||
         text.contains('sacmex') ||
@@ -118,12 +118,12 @@ class ProductEntity extends Equatable {
         text.contains('interapas') ||
         text.contains('cespt') ||
         text.contains('sadm')) {
-      return 'Referencia de Agua (15 a $maxLen letras)';
+      return 'Referencia de Agua (15 a $maxLen dígitos)';
     }
     if (text.contains('gas') ||
         text.contains('naturgy') ||
         text.contains('engie')) {
-      return 'Referencia de Gas (15 a $maxLen letras)';
+      return 'Referencia de Gas (15 a $maxLen dígitos)';
     }
     if (text.contains('izzi') ||
         text.contains('totalplay') ||
@@ -134,14 +134,14 @@ class ProductEntity extends Equatable {
         text.contains('cable') ||
         text.contains('internet') ||
         text.contains('infinitum')) {
-      return 'Referencia de Internet / TV (15 a $maxLen letras)';
+      return 'Referencia de Internet / TV (15 a $maxLen dígitos)';
     }
-    return 'Referencia de $servicio (15 a $maxLen letras)';
+    return 'Referencia de $servicio (15 a $maxLen dígitos)';
   }
 
-  /// Ayuda contextual para la referencia de pago de servicios (solo letras).
+  /// Ayuda contextual para la referencia de pago de servicios (solo números).
   String get serviceReferenceHint =>
-      'Solo letras (mín. $serviceReferenceMinLength, máx. $serviceReferenceMaxLength caracteres)';
+      'Solo números (mín. $serviceReferenceMinLength, máx. $serviceReferenceMaxLength dígitos)';
 
   /// Indicador operativo `bandera` requerido en `PagoRequest`.
   String get banderaOperativa {

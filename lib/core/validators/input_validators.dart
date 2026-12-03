@@ -428,8 +428,8 @@ class InputValidators {
     return null;
   }
 
-  /// Valida la referencia de pago de servicios: solo letras A-Z, entre [minLength] (15) y [maxLength] (36).
-  static String? validateServiceReferenceLetters(
+  /// Valida la referencia de pago de servicios: solo números (0-9), entre [minLength] (15) y [maxLength] (36).
+  static String? validateServiceReferenceDigits(
     String? value, {
     int minLength = 15,
     int maxLength = 36,
@@ -438,11 +438,11 @@ class InputValidators {
       return 'La referencia del servicio es obligatoria';
     }
     final trimmed = value.trim();
-    if (!RegExp(r'^[a-zA-Z]+$').hasMatch(trimmed)) {
-      return 'La referencia del servicio solo debe contener letras (sin números ni espacios)';
+    if (!_digitsOnlyRegex.hasMatch(trimmed)) {
+      return 'La referencia del servicio solo debe contener números (no se permiten letras ni espacios)';
     }
     if (trimmed.length < minLength || trimmed.length > maxLength) {
-      return 'La referencia debe tener entre $minLength y $maxLength letras (actual: ${trimmed.length})';
+      return 'La referencia debe tener entre $minLength y $maxLength dígitos numéricos (actual: ${trimmed.length})';
     }
     return null;
   }

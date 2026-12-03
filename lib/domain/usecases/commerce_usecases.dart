@@ -277,7 +277,7 @@ class ProcessPurchaseUseCase {
             params.referencia,
             fieldName: 'El número telefónico',
           )
-        : InputValidators.validateServiceReferenceLetters(
+        : InputValidators.validateServiceReferenceDigits(
             params.referencia,
             minLength: product.serviceReferenceMinLength,
             maxLength: product.serviceReferenceMaxLength,

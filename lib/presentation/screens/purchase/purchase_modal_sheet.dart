@@ -508,10 +508,10 @@ class _PurchaseModalSheetState extends State<PurchaseModalSheet> {
             controller: _referenciaCtrl,
             enabled: !isRecarga,
             readOnly: isRecarga,
-            keyboardType: TextInputType.text,
+            keyboardType: TextInputType.number,
             inputFormatters: isRecarga
                 ? null
-                : AppInputFormatters.serviceReferenceLettersOnly(
+                : AppInputFormatters.serviceReferenceDigitsOnly(
                     maxLength: product.serviceReferenceMaxLength,
                   ),
             decoration: InputDecoration(
@@ -533,12 +533,12 @@ class _PurchaseModalSheetState extends State<PurchaseModalSheet> {
               fillColor: isRecarga ? const Color(0xFFF1F5F9) : null,
               helperText: isRecarga
                   ? 'Rellenada automáticamente con unos para recargas (no editable).'
-                  : 'Solo letras A-Z (sin números ni espacios), entre ${product.serviceReferenceMinLength} y ${product.serviceReferenceMaxLength} caracteres.',
+                  : 'Solo números (sin letras ni espacios), entre ${product.serviceReferenceMinLength} y ${product.serviceReferenceMaxLength} dígitos.',
               helperMaxLines: 2,
             ),
             validator: isRecarga
                 ? null
-                : (val) => InputValidators.validateServiceReferenceLetters(
+                : (val) => InputValidators.validateServiceReferenceDigits(
                       val,
                       minLength: product.serviceReferenceMinLength,
                       maxLength: product.serviceReferenceMaxLength,
