@@ -106,6 +106,8 @@ class PagoRequestParams extends Equatable {
   final String idempotencyKey;
   final String? otpAuthToken;
   final String? otpDesafioId;
+  final String? telefono;
+  final String? referenciaServicio;
 
   const PagoRequestParams({
     required this.numeroCuenta,
@@ -120,6 +122,8 @@ class PagoRequestParams extends Equatable {
     required this.idempotencyKey,
     this.otpAuthToken,
     this.otpDesafioId,
+    this.telefono,
+    this.referenciaServicio,
   });
 
   Map<String, dynamic> toJson() {
@@ -143,6 +147,12 @@ class PagoRequestParams extends Equatable {
     if (otpDesafioId != null && otpDesafioId!.trim().isNotEmpty) {
       map['otpDesafioId'] = otpDesafioId!.trim();
     }
+    if (telefono != null && telefono!.trim().isNotEmpty) {
+      map['telefono'] = telefono!.trim();
+    }
+    if (referenciaServicio != null && referenciaServicio!.trim().isNotEmpty) {
+      map['referenciaServicio'] = referenciaServicio!.trim();
+    }
     return map;
   }
 
@@ -159,6 +169,8 @@ class PagoRequestParams extends Equatable {
         idempotencyKey,
         otpAuthToken,
         otpDesafioId,
+        telefono,
+        referenciaServicio,
       ];
 }
 

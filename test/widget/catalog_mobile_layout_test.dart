@@ -316,16 +316,12 @@ void main() {
       expect(saldoRect.right, lessThanOrEqualTo(dropdownRect.right));
       expect(saldoRect.top, greaterThan(accountRect.top));
 
-      // Para recarga: teléfono editable y referencia automática rellenada con 1s y bloqueada
+      // Para recarga: teléfono editable visible y referencia oculta en UI
       final phoneField = tester.widget<TextFormField>(
         find.byKey(const Key('purchase_phone_field')),
       );
-      final refField = tester.widget<TextFormField>(
-        find.byKey(const Key('purchase_reference_field')),
-      );
       expect(phoneField.enabled, isTrue);
-      expect(refField.enabled, isFalse);
-      expect(refField.controller?.text, equals('111111111111111'));
+      expect(find.byKey(const Key('purchase_reference_field')), findsNothing);
 
       // Abrir el menú desplegable y verificar que las opciones también se muestran sin overflow
       await tester.tap(dropdownFinder);
@@ -336,7 +332,7 @@ void main() {
   );
 
   testWidgets(
-    'PurchaseModalSheet en servicio (CFE) bloquea teléfono en 1111111111 y valida referencia de solo números (15 a 30) bloqueando letras',
+    'PurchaseModalSheet en servicio (CFE) oculta teléfono y valida referencia de solo números (15 a 30) bloqueando letras',
     (WidgetTester tester) async {
       tester.view.physicalSize = const Size(360, 640);
       tester.view.devicePixelRatio = 1.0;
@@ -418,14 +414,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
 
-      final phoneField = tester.widget<TextFormField>(
-        find.byKey(const Key('purchase_phone_field')),
-      );
+      expect(find.byKey(const Key('purchase_phone_field')), findsNothing);
       final refFieldWidget = tester.widget<TextFormField>(
         find.byKey(const Key('purchase_reference_field')),
       );
-      expect(phoneField.enabled, isFalse);
-      expect(phoneField.controller?.text, equals('1111111111'));
       expect(refFieldWidget.enabled, isTrue);
 
       // Si intenta ingresar letras, el formatter solo deja pasar números

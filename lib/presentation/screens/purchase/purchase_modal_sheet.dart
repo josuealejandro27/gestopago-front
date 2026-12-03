@@ -97,6 +97,10 @@ class _PurchaseModalSheetState extends State<PurchaseModalSheet> {
     final isRecarga = purchase.selectedProduct?.isRecargaTelefonica ?? false;
     final efectivoReferencia =
         isRecarga ? _telefonoCtrl.text.trim() : _referenciaCtrl.text.trim();
+    final efectivoTelefono =
+        isRecarga ? _telefonoCtrl.text.trim() : _lockedServicePhone;
+    final efectivoReferenciaServicio =
+        isRecarga ? _lockedRechargeReference : _referenciaCtrl.text.trim();
 
     await purchase.initiatePurchase2faChallenge(
       numeroCuenta: _cuentaCtrl.text.trim(),
@@ -104,6 +108,8 @@ class _PurchaseModalSheetState extends State<PurchaseModalSheet> {
       pin: _pinCtrl.text,
       upc: null,
       customMonto: customMonto,
+      telefono: efectivoTelefono,
+      referenciaServicio: efectivoReferenciaServicio,
     );
   }
 
@@ -467,99 +473,64 @@ class _PurchaseModalSheetState extends State<PurchaseModalSheet> {
           ),
           const SizedBox(height: 14),
 
-          TextFormField(
-            key: const Key('purchase_phone_field'),
-            controller: _telefonoCtrl,
-            enabled: isRecarga,
-            readOnly: !isRecarga,
-            keyboardType: TextInputType.phone,
-            inputFormatters: AppInputFormatters.digitsOnly(maxLength: 10),
-            decoration: InputDecoration(
-              labelText: isRecarga
-                  ? 'Número de Teléfono (10 dígitos) *'
-                  : 'Número de Teléfono (Automático)',
-              hintText: isRecarga ? 'Ej. 5512345678' : '1111111111',
-              prefixIcon: const Icon(Icons.phone_iphone_rounded),
-              suffixIcon: isRecarga
-                  ? null
-                  : const Icon(
-                      Icons.lock_outline_rounded,
-                      size: 18,
-                      color: AppTheme.textSecondary,
-                    ),
-              filled: !isRecarga,
-              fillColor: isRecarga ? null : const Color(0xFFF1F5F9),
-              helperText: isRecarga
-                  ? 'Ingresa los 10 dígitos del número celular a recargar.'
-                  : 'Fijo en 1111111111 para pago de servicios (no editable).',
-              helperMaxLines: 2,
-            ),
-            validator: isRecarga
-                ? (val) => InputValidators.validatePhone10Digits(
-                      val,
-                      fieldName: 'El número telefónico',
-                    )
-                : null,
-          ),
-          const SizedBox(height: 14),
-
-          TextFormField(
-            key: const Key('purchase_reference_field'),
-            controller: _referenciaCtrl,
-            enabled: !isRecarga,
-            readOnly: isRecarga,
-            keyboardType: TextInputType.number,
-            inputFormatters: isRecarga
-                ? null
-                : AppInputFormatters.serviceReferenceDigitsOnly(
-                    maxLength: product.serviceReferenceMaxLength,
-                  ),
-            decoration: InputDecoration(
-              labelText: isRecarga
-                  ? 'Referencia del Servicio (Automática)'
-                  : '${product.serviceReferenceLabel} *',
-              hintText: isRecarga
-                  ? _lockedRechargeReference
-                  : product.serviceReferenceHint,
-              prefixIcon: const Icon(Icons.receipt_long_outlined),
-              suffixIcon: isRecarga
-                  ? const Icon(
-                      Icons.lock_outline_rounded,
-                      size: 18,
-                      color: AppTheme.textSecondary,
-                    )
-                  : null,
-              filled: isRecarga,
-              fillColor: isRecarga ? const Color(0xFFF1F5F9) : null,
-              helperText: isRecarga
-                  ? 'Rellenada automáticamente con unos para recargas (no editable).'
-                  : 'Solo números (sin letras ni espacios), entre ${product.serviceReferenceMinLength} y ${product.serviceReferenceMaxLength} dígitos.',
-              helperMaxLines: 2,
-            ),
-            validator: isRecarga
-                ? null
-                : (val) => InputValidators.validateServiceReferenceDigits(
-                      val,
-                      minLength: product.serviceReferenceMinLength,
-                      maxLength: product.serviceReferenceMaxLength,
-                    ),
-          ),
-          if (product.showAyuda) ...[
-            const SizedBox(height: 6),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: () => _showReferenciaHelpModal(
-                  context,
-                  idServicio: product.idServicio,
-                  nombreServicio: product.servicio,
-                ),
-                icon: const Icon(Icons.help_outline_rounded, size: 18),
-                label: const Text('¿Dónde encuentro mi referencia?'),
+          if (isRecarga) ...[
+            TextFormField(
+              key: const Key('purchase_phone_field'),
+              controller: _telefonoCtrl,
+              keyboardType: TextInputType.phone,
+              inputFormatters: AppInputFormatters.digitsOnly(maxLength: 10),
+              decoration: const InputDecoration(
+                labelText: 'Número de Teléfono (10 dígitos) *',
+                hintText: 'Ej. 5512345678',
+                prefixIcon: Icon(Icons.phone_iphone_rounded),
+                helperText: 'Ingresa los 10 dígitos del número celular a recargar.',
+                helperMaxLines: 2,
+              ),
+              validator: (val) => InputValidators.validatePhone10Digits(
+                val,
+                fieldName: 'El número telefónico',
               ),
             ),
+            const SizedBox(height: 14),
+          ] else ...[
+            TextFormField(
+              key: const Key('purchase_reference_field'),
+              controller: _referenciaCtrl,
+              keyboardType: TextInputType.number,
+              inputFormatters: AppInputFormatters.serviceReferenceDigitsOnly(
+                maxLength: product.serviceReferenceMaxLength,
+              ),
+              decoration: InputDecoration(
+                labelText: '${product.serviceReferenceLabel} *',
+                hintText: product.serviceReferenceHint,
+                prefixIcon: const Icon(Icons.receipt_long_outlined),
+                helperText:
+                    'Solo números (sin letras ni espacios), entre ${product.serviceReferenceMinLength} y ${product.serviceReferenceMaxLength} dígitos.',
+                helperMaxLines: 2,
+              ),
+              validator: (val) => InputValidators.validateServiceReferenceDigits(
+                val,
+                minLength: product.serviceReferenceMinLength,
+                maxLength: product.serviceReferenceMaxLength,
+              ),
+            ),
+            if (product.showAyuda) ...[
+              const SizedBox(height: 6),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: () => _showReferenciaHelpModal(
+                    context,
+                    idServicio: product.idServicio,
+                    nombreServicio: product.servicio,
+                  ),
+                  icon: const Icon(Icons.help_outline_rounded, size: 18),
+                  label: const Text('¿Dónde encuentro mi referencia?'),
+                ),
+              ),
+            ],
+            const SizedBox(height: 14),
           ],
-          const SizedBox(height: 14),
 
           if (product.precio <= 0) ...[
             TextFormField(

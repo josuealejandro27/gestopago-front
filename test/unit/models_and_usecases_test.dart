@@ -296,5 +296,44 @@ void main() {
         expect(reciboFromPago.tituloRecibo, equals('PAGO RECHAZADO'));
       },
     );
+
+    test(
+      'PagoRequestParams incluye teléfono automático (1111111111) en servicios y referencia automática (111111111111111) en recargas',
+      () {
+        const paramsRecarga = PagoRequestParams(
+          numeroCuenta: '1234567890123456',
+          idServicio: 105,
+          idProducto: 201,
+          monto: 100.0,
+          idDistribuidor: 83,
+          referencia: '5512345678',
+          bandera: 'T',
+          pin: 'Password123!',
+          idempotencyKey: 'tx-recarga-1',
+          telefono: '5512345678',
+          referenciaServicio: '111111111111111',
+        );
+        final jsonRecarga = paramsRecarga.toJson();
+        expect(jsonRecarga['telefono'], equals('5512345678'));
+        expect(jsonRecarga['referenciaServicio'], equals('111111111111111'));
+
+        const paramsServicio = PagoRequestParams(
+          numeroCuenta: '1234567890123456',
+          idServicio: 201,
+          idProducto: 99,
+          monto: 150.0,
+          idDistribuidor: 83,
+          referencia: '123456789012345',
+          bandera: 'N',
+          pin: 'Password123!',
+          idempotencyKey: 'tx-servicio-1',
+          telefono: '1111111111',
+          referenciaServicio: '123456789012345',
+        );
+        final jsonServicio = paramsServicio.toJson();
+        expect(jsonServicio['telefono'], equals('1111111111'));
+        expect(jsonServicio['referenciaServicio'], equals('123456789012345'));
+      },
+    );
   });
 }

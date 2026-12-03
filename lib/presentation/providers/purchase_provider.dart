@@ -45,6 +45,8 @@ class PurchaseProvider extends ChangeNotifier {
   String _currentIdempotencyKey = '';
   String _numeroCuenta = '';
   String _referencia = '';
+  String _telefono = '';
+  String _referenciaServicio = '';
   String _pin = '';
   String? _customUpc;
 
@@ -71,6 +73,8 @@ class PurchaseProvider extends ChangeNotifier {
   String get currentIdempotencyKey => _currentIdempotencyKey;
   String get numeroCuenta => _numeroCuenta;
   String get referencia => _referencia;
+  String get telefono => _telefono;
+  String get referenciaServicio => _referenciaServicio;
   OtpChallengeEntity? get paymentOtpChallenge => _paymentOtpChallenge;
   PagoResultEntity? get lastResult => _lastResult;
   bool get isSubmitting => _isSubmitting;
@@ -91,6 +95,8 @@ class PurchaseProvider extends ChangeNotifier {
     _currentIdempotencyKey = 'tx-gp-${const Uuid().v4()}';
     _numeroCuenta = defaultNumeroCuenta ?? '';
     _referencia = '';
+    _telefono = '';
+    _referenciaServicio = '';
     _pin = '';
     _customUpc = null;
     _paymentOtpChallenge = null;
@@ -110,12 +116,16 @@ class PurchaseProvider extends ChangeNotifier {
     required String pin,
     String? upc,
     double? customMonto,
+    String? telefono,
+    String? referenciaServicio,
   }) async {
     if (_isSubmitting || _selectedProduct == null) return false;
     _isSubmitting = true;
     _errorMessage = null;
     _numeroCuenta = numeroCuenta.trim();
     _referencia = referencia.trim();
+    _telefono = (telefono ?? '').trim();
+    _referenciaServicio = (referenciaServicio ?? '').trim();
     _pin = pin;
     _customUpc = upc != null && upc.trim().isNotEmpty ? upc.trim() : null;
     if (_selectedProduct!.precio > 0) {
@@ -233,6 +243,9 @@ class PurchaseProvider extends ChangeNotifier {
       idempotencyKey: _currentIdempotencyKey,
       otpAuthToken: _otpAuthToken,
       otpDesafioId: _paymentOtpChallenge?.desafioId,
+      telefono: _telefono.isNotEmpty ? _telefono : null,
+      referenciaServicio:
+          _referenciaServicio.isNotEmpty ? _referenciaServicio : null,
     );
 
     try {
