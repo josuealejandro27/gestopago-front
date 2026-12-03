@@ -428,6 +428,25 @@ class InputValidators {
     return null;
   }
 
+  /// Valida la referencia de pago de servicios: solo letras A-Z, entre [minLength] (15) y [maxLength] (36).
+  static String? validateServiceReferenceLetters(
+    String? value, {
+    int minLength = 15,
+    int maxLength = 36,
+  }) {
+    if (value == null || value.trim().isEmpty) {
+      return 'La referencia del servicio es obligatoria';
+    }
+    final trimmed = value.trim();
+    if (!RegExp(r'^[a-zA-Z]+$').hasMatch(trimmed)) {
+      return 'La referencia del servicio solo debe contener letras (sin números ni espacios)';
+    }
+    if (trimmed.length < minLength || trimmed.length > maxLength) {
+      return 'La referencia debe tener entre $minLength y $maxLength letras (actual: ${trimmed.length})';
+    }
+    return null;
+  }
+
   /// Valida el PIN o clave de seguridad para autorizar compras (`PagoRequest.pin`).
   static String? validateSecurityPin(String? value) {
     if (value == null || value.trim().isEmpty) {

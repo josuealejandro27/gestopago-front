@@ -1233,6 +1233,299 @@ class MexicoGeographyData {
     IncomeRangeOption(label: '\$25,000 a \$30,000 MXN', amount: 27500.0),
     IncomeRangeOption(label: 'Mayor a \$30,000 MXN', amount: 35000.0),
   ];
+
+  static const Map<String, String> _mexicoLada3Digits = {
+    '411': 'Cortazar, Gto.',
+    '412': 'Comonfort, Gto.',
+    '413': 'Apaseo, Gto.',
+    '414': 'Tequisquiapan, Qro.',
+    '415': 'San Miguel de Allende, Gto.',
+    '417': 'Acámbaro, Gto.',
+    '418': 'Dolores Hidalgo, Gto.',
+    '419': 'San José Iturbide, Gto.',
+    '427': 'San Juan del Río, Qro.',
+    '428': 'San Felipe, Gto.',
+    '429': 'Pénjamo, Gto.',
+    '432': 'Romita, Gto.',
+    '442': 'Querétaro, Qro.',
+    '443': 'Morelia, Mich.',
+    '444': 'San Luis Potosí, SLP',
+    '449': 'Aguascalientes, Ags.',
+    '452': 'Uruapan, Mich.',
+    '456': 'Valle de Santiago, Gto.',
+    '461': 'Celaya, Gto.',
+    '462': 'Irapuato, Gto.',
+    '464': 'Salamanca, Gto.',
+    '466': 'Salvatierra, Gto.',
+    '472': 'Silao, Gto.',
+    '473': 'Guanajuato, Gto.',
+    '476': 'San Francisco del Rincón, Gto.',
+    '477': 'León, Gto.',
+    '492': 'Zacatecas, Zac.',
+    '222': 'Puebla, Pue.',
+    '228': 'Xalapa, Ver.',
+    '229': 'Veracruz, Ver.',
+    '246': 'Tlaxcala, Tlax.',
+    '271': 'Córdoba, Ver.',
+    '272': 'Orizaba, Ver.',
+    '311': 'Tepic, Nay.',
+    '312': 'Colima, Col.',
+    '322': 'Puerto Vallarta, Jal.',
+    '612': 'La Paz, BCS',
+    '614': 'Chihuahua, Chih.',
+    '618': 'Durango, Dgo.',
+    '624': 'Los Cabos, BCS',
+    '644': 'Ciudad Obregón, Son.',
+    '646': 'Ensenada, BC',
+    '656': 'Ciudad Juárez, Chih.',
+    '662': 'Hermosillo, Son.',
+    '664': 'Tijuana, BC',
+    '667': 'Culiacán, Sin.',
+    '669': 'Mazatlán, Sin.',
+    '686': 'Mexicali, BC',
+    '722': 'Toluca, EdoMex',
+    '735': 'Cuautla, Mor.',
+    '744': 'Acapulco, Gro.',
+    '747': 'Chilpancingo, Gro.',
+    '771': 'Pachuca, Hgo.',
+    '775': 'Tulancingo, Hgo.',
+    '777': 'Cuernavaca, Mor.',
+    '833': 'Tampico, Tamps.',
+    '834': 'Ciudad Victoria, Tamps.',
+    '844': 'Saltillo, Coah.',
+    '867': 'Nuevo Laredo, Tamps.',
+    '868': 'Matamoros, Tamps.',
+    '871': 'Torreón, Coah.',
+    '899': 'Reynosa, Tamps.',
+    '921': 'Coatzacoalcos, Ver.',
+    '951': 'Oaxaca, Oax.',
+    '961': 'Tuxtla Gutiérrez, Chis.',
+    '962': 'Tapachula, Chis.',
+    '981': 'Campeche, Camp.',
+    '984': 'Playa del Carmen, Q. Roo',
+    '993': 'Villahermosa, Tab.',
+    '998': 'Cancún, Q. Roo',
+    '999': 'Mérida, Yuc.',
+  };
+
+  static const Map<String, String> _usaAreaCodes = {
+    '201': 'Nueva Jersey',
+    '202': 'Washington D.C.',
+    '206': 'Seattle, WA',
+    '210': 'San Antonio, TX',
+    '212': 'Nueva York, NY',
+    '213': 'Los Ángeles, CA',
+    '214': 'Dallas, TX',
+    '215': 'Filadelfia, PA',
+    '281': 'Houston, TX',
+    '303': 'Denver, CO',
+    '305': 'Miami, FL',
+    '310': 'Los Ángeles, CA',
+    '312': 'Chicago, IL',
+    '313': 'Detroit, MI',
+    '323': 'Los Ángeles, CA',
+    '347': 'Nueva York, NY',
+    '404': 'Atlanta, GA',
+    '407': 'Orlando, FL',
+    '408': 'San José, CA',
+    '469': 'Dallas, TX',
+    '480': 'Phoenix, AZ',
+    '503': 'Portland, OR',
+    '510': 'Oakland, CA',
+    '512': 'Austin, TX',
+    '602': 'Phoenix, AZ',
+    '617': 'Boston, MA',
+    '619': 'San Diego, CA',
+    '646': 'Nueva York, NY',
+    '650': 'Silicon Valley, CA',
+    '702': 'Las Vegas, NV',
+    '713': 'Houston, TX',
+    '714': 'Orange County, CA',
+    '718': 'Nueva York, NY',
+    '786': 'Miami, FL',
+    '805': 'Santa Bárbara, CA',
+    '813': 'Tampa, FL',
+    '818': 'Los Ángeles, CA',
+    '832': 'Houston, TX',
+    '915': 'El Paso, TX',
+    '917': 'Nueva York, NY',
+    '956': 'McAllen / Laredo, TX',
+    '972': 'Dallas, TX',
+  };
+
+  static const Map<String, String> _canadaAreaCodes = {
+    '403': 'Calgary, AB',
+    '416': 'Toronto, ON',
+    '437': 'Toronto, ON',
+    '514': 'Montreal, QC',
+    '604': 'Vancouver, BC',
+    '613': 'Ottawa, ON',
+    '647': 'Toronto, ON',
+    '778': 'Vancouver, BC',
+    '905': 'Ontario',
+  };
+
+  static const Map<String, String> _intl3CountryCodes = {
+    '502': 'Guatemala',
+    '503': 'El Salvador',
+    '504': 'Honduras',
+    '505': 'Nicaragua',
+    '506': 'Costa Rica',
+    '507': 'Panamá',
+    '591': 'Bolivia',
+    '593': 'Ecuador',
+    '595': 'Paraguay',
+    '598': 'Uruguay',
+    '351': 'Portugal',
+    '353': 'Irlanda',
+    '358': 'Finlandia',
+  };
+
+  static const Map<String, String> _intl2CountryCodes = {
+    '34': 'España',
+    '54': 'Argentina',
+    '57': 'Colombia',
+    '51': 'Perú',
+    '58': 'Venezuela',
+    '44': 'Reino Unido',
+    '49': 'Alemania',
+    '39': 'Italia',
+    '82': 'Corea del Sur',
+    '86': 'China',
+    '61': 'Australia',
+    '41': 'Suiza',
+    '31': 'Países Bajos',
+    '32': 'Bélgica',
+    '43': 'Austria',
+    '45': 'Dinamarca',
+    '46': 'Suecia',
+    '47': 'Noruega',
+    '48': 'Polonia',
+    '30': 'Grecia',
+  };
+
+  /// Detecta automáticamente la LADA / clave telefónica del país y región
+  /// según los dígitos iniciales del teléfono ingresado.
+  static LadaDetectionResult? detectLadaFromPhone(String rawPhone) {
+    final digits = rawPhone.replaceAll(RegExp(r'\D'), '');
+    if (digits.length < 2) return null;
+
+    final p2 = digits.substring(0, 2);
+    if (p2 == '55' || p2 == '56') {
+      return LadaDetectionResult(
+        lada: 52,
+        country: 'México',
+        region: 'CDMX y Área Metropolitana',
+        displayLabel: '+52 México — LADA $p2 (CDMX y Área Metropolitana)',
+      );
+    }
+    if (p2 == '33') {
+      return const LadaDetectionResult(
+        lada: 52,
+        country: 'México',
+        region: 'Guadalajara, Jalisco',
+        displayLabel: '+52 México — LADA 33 (Guadalajara, Jalisco)',
+      );
+    }
+    if (p2 == '81') {
+      return const LadaDetectionResult(
+        lada: 52,
+        country: 'México',
+        region: 'Monterrey, Nuevo León',
+        displayLabel: '+52 México — LADA 81 (Monterrey, Nuevo León)',
+      );
+    }
+    if (p2 == '52') {
+      return const LadaDetectionResult(
+        lada: 52,
+        country: 'México',
+        region: 'Nacional',
+        displayLabel: '+52 México — Clave Nacional',
+      );
+    }
+
+    if (digits.length >= 3) {
+      final p3 = digits.substring(0, 3);
+      final mxCity = _mexicoLada3Digits[p3];
+      if (mxCity != null) {
+        return LadaDetectionResult(
+          lada: 52,
+          country: 'México',
+          region: mxCity,
+          displayLabel: '+52 México — LADA $p3 ($mxCity)',
+        );
+      }
+      final usCity = _usaAreaCodes[p3];
+      if (usCity != null) {
+        return LadaDetectionResult(
+          lada: 1,
+          country: 'Estados Unidos',
+          region: usCity,
+          displayLabel: '+1 Estados Unidos — Área $p3 ($usCity)',
+        );
+      }
+      final caCity = _canadaAreaCodes[p3];
+      if (caCity != null) {
+        return LadaDetectionResult(
+          lada: 1,
+          country: 'Canadá',
+          region: caCity,
+          displayLabel: '+1 Canadá — Área $p3 ($caCity)',
+        );
+      }
+      final intl3 = _intl3CountryCodes[p3];
+      if (intl3 != null) {
+        return LadaDetectionResult(
+          lada: int.parse(p3),
+          country: intl3,
+          region: intl3,
+          displayLabel: '+$p3 $intl3',
+        );
+      }
+    }
+
+    final intl2 = _intl2CountryCodes[p2];
+    if (intl2 != null) {
+      return LadaDetectionResult(
+        lada: int.parse(p2),
+        country: intl2,
+        region: intl2,
+        displayLabel: '+$p2 $intl2',
+      );
+    }
+
+    if (digits.startsWith('1')) {
+      return const LadaDetectionResult(
+        lada: 1,
+        country: 'Estados Unidos',
+        region: 'Internacional +1',
+        displayLabel: '+1 Estados Unidos',
+      );
+    }
+
+    final prefix = digits.length >= 3 ? digits.substring(0, 3) : p2;
+    return LadaDetectionResult(
+      lada: 52,
+      country: 'México',
+      region: 'México',
+      displayLabel: '+52 México — LADA $prefix',
+    );
+  }
+}
+
+/// Resultado de detección automática de LADA por prefijo telefónico.
+class LadaDetectionResult {
+  final int lada;
+  final String country;
+  final String region;
+  final String displayLabel;
+
+  const LadaDetectionResult({
+    required this.lada,
+    required this.country,
+    required this.region,
+    required this.displayLabel,
+  });
 }
 
 /// Opción de catálogo para rango de ingreso mensual en incrementos de $5,000 MXN.

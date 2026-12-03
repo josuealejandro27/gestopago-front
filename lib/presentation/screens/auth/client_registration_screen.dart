@@ -102,7 +102,10 @@ class _ClientRegistrationScreenState extends State<ClientRegistrationScreen> {
   String? _emailInUseError;
   bool _isCheckingEmail = false;
   Timer? _emailDebounceTimer;
-  int _selectedLada = 55;
+  int _selectedLada = 52;
+  final _ladaDisplayCtrl = TextEditingController(
+    text: 'Se detectará al escribir el teléfono',
+  );
   final _telefonoCtrl = TextEditingController();
   final _telefono2Ctrl = TextEditingController();
 
@@ -132,6 +135,7 @@ class _ClientRegistrationScreenState extends State<ClientRegistrationScreen> {
 
   Timer? _cpDebounceTimer;
   bool _isLookingUpCp = false;
+  bool _isGeoLockedByCp = false;
   String? _cpLookupFeedback;
   int _cpLookupSeq = 0;
 
@@ -189,6 +193,7 @@ class _ClientRegistrationScreenState extends State<ClientRegistrationScreen> {
     _rfcCtrl.dispose();
     _emailDebounceTimer?.cancel();
     _correoCtrl.dispose();
+    _ladaDisplayCtrl.dispose();
     _telefonoCtrl.dispose();
     _telefono2Ctrl.dispose();
     _cpDebounceTimer?.cancel();
@@ -340,6 +345,19 @@ class _ClientRegistrationScreenState extends State<ClientRegistrationScreen> {
     });
   }
 
+  void _onPhoneChanged(String value) {
+    final detected = MexicoGeographyData.detectLadaFromPhone(value);
+    setState(() {
+      if (detected != null) {
+        _selectedLada = detected.lada;
+        _ladaDisplayCtrl.text = detected.displayLabel;
+      } else {
+        _selectedLada = 52;
+        _ladaDisplayCtrl.text = 'Se detectará al escribir el teléfono';
+      }
+    });
+  }
+
   void _applyPostalCodeResult(PostalCodeLookupResult result) {
     final validEstados = MexicoGeographyData.estados;
     final estado = validEstados.contains(result.estado)
@@ -360,7 +378,9 @@ class _ClientRegistrationScreenState extends State<ClientRegistrationScreen> {
       _selectedMunicipio = municipio;
       _colonias = colonias;
       _selectedColonia = colonias.first;
-      _cpLookupFeedback = 'Autocompletado: $estado, $municipio';
+      _isGeoLockedByCp = true;
+      _cpLookupFeedback =
+          'Autocompletado: $estado, $municipio (País, Estado y Municipio bloqueados)';
     });
   }
 
@@ -369,10 +389,11 @@ class _ClientRegistrationScreenState extends State<ClientRegistrationScreen> {
     final trimmed = value.trim();
     if (trimmed.length != 5 || !RegExp(r'^\d{5}$').hasMatch(trimmed)) {
       _cpLookupSeq++;
-      if (_cpLookupFeedback != null || _isLookingUpCp) {
+      if (_cpLookupFeedback != null || _isLookingUpCp || _isGeoLockedByCp) {
         setState(() {
           _cpLookupFeedback = null;
           _isLookingUpCp = false;
+          _isGeoLockedByCp = false;
         });
       }
       return;
@@ -1274,31 +1295,6 @@ class _ClientRegistrationScreenState extends State<ClientRegistrationScreen> {
               },
             ),
           ),
-          DropdownButtonFormField<int>(
-            key: const Key('reg_lada_field'),
-            initialValue: _selectedLada,
-            isExpanded: true,
-            decoration: const InputDecoration(
-              labelText: 'LADA Telefónica *',
-              prefixIcon: Icon(Icons.dialpad_rounded),
-            ),
-            items: MexicoGeographyData.ladas
-                .map(
-                  (item) => DropdownMenuItem<int>(
-                    value: item['lada'] as int,
-                    child: Text(
-                      item['nombre'] as String,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                )
-                .toList(),
-            onChanged: (v) {
-              if (v != null) {
-                setState(() => _selectedLada = v);
-              }
-            },
-          ),
           KeyedSubtree(
             key: const Key('reg_telefono_field'),
             child: TextFormField(
@@ -1306,14 +1302,37 @@ class _ClientRegistrationScreenState extends State<ClientRegistrationScreen> {
               focusNode: _telefonoFocusNode,
               controller: _telefonoCtrl,
               autovalidateMode: AutovalidateMode.onUserInteraction,
+              onChanged: _onPhoneChanged,
               keyboardType: TextInputType.phone,
               inputFormatters: AppInputFormatters.digitsOnly(maxLength: 10),
               decoration: const InputDecoration(
                 labelText: 'Teléfono Principal (10 dígitos) *',
-                hintText: '5512345678',
+                hintText: 'Ej. 4181234567 o 5512345678',
                 prefixIcon: Icon(Icons.phone_android_rounded),
               ),
               validator: (v) => InputValidators.validatePhone10Digits(v),
+            ),
+          ),
+          KeyedSubtree(
+            key: const Key('reg_lada_field'),
+            child: TextFormField(
+              controller: _ladaDisplayCtrl,
+              readOnly: true,
+              enabled: false,
+              decoration: const InputDecoration(
+                labelText: 'LADA Telefónica (Automática) *',
+                prefixIcon: Icon(Icons.dialpad_rounded),
+                suffixIcon: Icon(
+                  Icons.lock_outline_rounded,
+                  size: 18,
+                  color: AppTheme.textSecondary,
+                ),
+                filled: true,
+                fillColor: Color(0xFFF1F5F9),
+                helperText:
+                    'Detectada automáticamente según el teléfono (no editable)',
+                helperMaxLines: 2,
+              ),
             ),
           ),
           KeyedSubtree(
@@ -1400,12 +1419,28 @@ class _ClientRegistrationScreenState extends State<ClientRegistrationScreen> {
           KeyedSubtree(
             key: const Key('reg_pais_field'),
             child: DropdownButtonFormField<String>(
-              key: ValueKey('pais_$effectivePais'),
+              key: ValueKey('pais_${effectivePais}_$_isGeoLockedByCp'),
               initialValue: effectivePais,
               isExpanded: true,
-              decoration: const InputDecoration(
+              disabledHint: Text(
+                effectivePais,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: AppTheme.textPrimary),
+              ),
+              decoration: InputDecoration(
                 labelText: 'País *',
-                prefixIcon: Icon(Icons.public_rounded),
+                prefixIcon: const Icon(Icons.public_rounded),
+                filled: _isGeoLockedByCp,
+                fillColor: _isGeoLockedByCp ? const Color(0xFFF1F5F9) : null,
+                suffixIcon: _isGeoLockedByCp
+                    ? const Icon(
+                        Icons.lock_outline_rounded,
+                        size: 18,
+                        color: AppTheme.textSecondary,
+                      )
+                    : null,
+                helperText:
+                    _isGeoLockedByCp ? 'Bloqueado por Código Postal' : null,
               ),
               items: MexicoGeographyData.paises
                   .map(
@@ -1415,22 +1450,40 @@ class _ClientRegistrationScreenState extends State<ClientRegistrationScreen> {
                     ),
                   )
                   .toList(),
-              onChanged: (v) {
-                if (v != null) {
-                  setState(() => _selectedPais = v);
-                }
-              },
+              onChanged: _isGeoLockedByCp
+                  ? null
+                  : (v) {
+                      if (v != null) {
+                        setState(() => _selectedPais = v);
+                      }
+                    },
             ),
           ),
           KeyedSubtree(
             key: const Key('reg_estado_field'),
             child: DropdownButtonFormField<String>(
-              key: ValueKey('estado_$effectiveEstado'),
+              key: ValueKey('estado_${effectiveEstado}_$_isGeoLockedByCp'),
               initialValue: effectiveEstado,
               isExpanded: true,
-              decoration: const InputDecoration(
+              disabledHint: Text(
+                effectiveEstado,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: AppTheme.textPrimary),
+              ),
+              decoration: InputDecoration(
                 labelText: 'Estado *',
-                prefixIcon: Icon(Icons.place_outlined),
+                prefixIcon: const Icon(Icons.place_outlined),
+                filled: _isGeoLockedByCp,
+                fillColor: _isGeoLockedByCp ? const Color(0xFFF1F5F9) : null,
+                suffixIcon: _isGeoLockedByCp
+                    ? const Icon(
+                        Icons.lock_outline_rounded,
+                        size: 18,
+                        color: AppTheme.textSecondary,
+                      )
+                    : null,
+                helperText:
+                    _isGeoLockedByCp ? 'Bloqueado por Código Postal' : null,
               ),
               items: MexicoGeographyData.estados
                   .map(
@@ -1440,42 +1493,63 @@ class _ClientRegistrationScreenState extends State<ClientRegistrationScreen> {
                     ),
                   )
                   .toList(),
-              onChanged: (v) {
-                if (v != null) {
-                  _cpDebounceTimer?.cancel();
-                  _cpLookupSeq++;
-                  final newMunicipios = MexicoGeographyData.getMunicipios(v);
-                  final newMunicipio = newMunicipios.first;
-                  final newColonias =
-                      MexicoGeographyData.getColonias(newMunicipio);
-                  final suggestedCp = MexicoGeographyData
-                          .getCodigoPostalSugerido(newMunicipio)
-                      .toString()
-                      .padLeft(5, '0');
-                  setState(() {
-                    _isLookingUpCp = false;
-                    _cpLookupFeedback = null;
-                    _selectedEstado = v;
-                    _municipios = newMunicipios;
-                    _selectedMunicipio = newMunicipio;
-                    _colonias = newColonias;
-                    _selectedColonia = newColonias.first;
-                    _cpCtrl.text = suggestedCp;
-                  });
-                  _cpFieldKey.currentState?.validate();
-                }
-              },
+              onChanged: _isGeoLockedByCp
+                  ? null
+                  : (v) {
+                      if (v != null) {
+                        _cpDebounceTimer?.cancel();
+                        _cpLookupSeq++;
+                        final newMunicipios =
+                            MexicoGeographyData.getMunicipios(v);
+                        final newMunicipio = newMunicipios.first;
+                        final newColonias =
+                            MexicoGeographyData.getColonias(newMunicipio);
+                        final suggestedCp = MexicoGeographyData
+                                .getCodigoPostalSugerido(newMunicipio)
+                            .toString()
+                            .padLeft(5, '0');
+                        setState(() {
+                          _isLookingUpCp = false;
+                          _cpLookupFeedback = null;
+                          _selectedEstado = v;
+                          _municipios = newMunicipios;
+                          _selectedMunicipio = newMunicipio;
+                          _colonias = newColonias;
+                          _selectedColonia = newColonias.first;
+                          _cpCtrl.text = suggestedCp;
+                        });
+                        _cpFieldKey.currentState?.validate();
+                      }
+                    },
             ),
           ),
           KeyedSubtree(
             key: const Key('reg_municipio_field'),
             child: DropdownButtonFormField<String>(
-              key: ValueKey('municipio_${effectiveEstado}_$effectiveMunicipio'),
+              key: ValueKey(
+                'municipio_${effectiveEstado}_${effectiveMunicipio}_$_isGeoLockedByCp',
+              ),
               initialValue: effectiveMunicipio,
               isExpanded: true,
-              decoration: const InputDecoration(
+              disabledHint: Text(
+                effectiveMunicipio,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: AppTheme.textPrimary),
+              ),
+              decoration: InputDecoration(
                 labelText: 'Municipio / Alcaldía *',
-                prefixIcon: Icon(Icons.map_outlined),
+                prefixIcon: const Icon(Icons.map_outlined),
+                filled: _isGeoLockedByCp,
+                fillColor: _isGeoLockedByCp ? const Color(0xFFF1F5F9) : null,
+                suffixIcon: _isGeoLockedByCp
+                    ? const Icon(
+                        Icons.lock_outline_rounded,
+                        size: 18,
+                        color: AppTheme.textSecondary,
+                      )
+                    : null,
+                helperText:
+                    _isGeoLockedByCp ? 'Bloqueado por Código Postal' : null,
               ),
               items: _municipios
                   .map(
@@ -1485,26 +1559,29 @@ class _ClientRegistrationScreenState extends State<ClientRegistrationScreen> {
                     ),
                   )
                   .toList(),
-              onChanged: (v) {
-                if (v != null) {
-                  _cpDebounceTimer?.cancel();
-                  _cpLookupSeq++;
-                  final newColonias = MexicoGeographyData.getColonias(v);
-                  final suggestedCp =
-                      MexicoGeographyData.getCodigoPostalSugerido(v)
-                          .toString()
-                          .padLeft(5, '0');
-                  setState(() {
-                    _isLookingUpCp = false;
-                    _cpLookupFeedback = null;
-                    _selectedMunicipio = v;
-                    _colonias = newColonias;
-                    _selectedColonia = newColonias.first;
-                    _cpCtrl.text = suggestedCp;
-                  });
-                  _cpFieldKey.currentState?.validate();
-                }
-              },
+              onChanged: _isGeoLockedByCp
+                  ? null
+                  : (v) {
+                      if (v != null) {
+                        _cpDebounceTimer?.cancel();
+                        _cpLookupSeq++;
+                        final newColonias =
+                            MexicoGeographyData.getColonias(v);
+                        final suggestedCp =
+                            MexicoGeographyData.getCodigoPostalSugerido(v)
+                                .toString()
+                                .padLeft(5, '0');
+                        setState(() {
+                          _isLookingUpCp = false;
+                          _cpLookupFeedback = null;
+                          _selectedMunicipio = v;
+                          _colonias = newColonias;
+                          _selectedColonia = newColonias.first;
+                          _cpCtrl.text = suggestedCp;
+                        });
+                        _cpFieldKey.currentState?.validate();
+                      }
+                    },
             ),
           ),
           KeyedSubtree(

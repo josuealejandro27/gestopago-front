@@ -316,11 +316,133 @@ void main() {
       expect(saldoRect.right, lessThanOrEqualTo(dropdownRect.right));
       expect(saldoRect.top, greaterThan(accountRect.top));
 
+      // Para recarga: teléfono editable y referencia automática rellenada con 1s y bloqueada
+      final phoneField = tester.widget<TextFormField>(
+        find.byKey(const Key('purchase_phone_field')),
+      );
+      final refField = tester.widget<TextFormField>(
+        find.byKey(const Key('purchase_reference_field')),
+      );
+      expect(phoneField.enabled, isTrue);
+      expect(refField.enabled, isFalse);
+      expect(refField.controller?.text, equals('111111111111111'));
+
       // Abrir el menú desplegable y verificar que las opciones también se muestran sin overflow
       await tester.tap(dropdownFinder);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(find.text('1234567890123456'), findsWidgets);
+    },
+  );
+
+  testWidgets(
+    'PurchaseModalSheet en servicio (CFE) bloquea teléfono en 1111111111 y valida referencia de solo letras (15 a 30)',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final storage = SecureStorageService(useMemoryOnly: true);
+      final config = AppConfig(initialBaseUrl: 'http://localhost:8080');
+      final dioClient = DioClient(appConfig: config, secureStorage: storage);
+
+      final authRepo = AuthSessionRepositoryImpl(
+        dioClient: dioClient,
+        secureStorage: storage,
+      );
+      final clientRepo = ClientAccountRepositoryImpl(dioClient: dioClient);
+      final txRepo = TransactionRepositoryImpl(dioClient: dioClient);
+
+      final authProvider = _TestAuthSessionProvider(
+        authRepository: authRepo,
+        clientRepository: clientRepo,
+        dioClient: dioClient,
+        testCuentas: const [
+          CuentaBancariaEntity(
+            id: 1,
+            numeroCuenta: '8446981266341466',
+            saldo: 1500.0,
+            estatus: 'ACTIVA',
+          ),
+        ],
+      );
+      final purchaseProvider = PurchaseProvider(
+        transactionRepository: txRepo,
+        authRepository: authRepo,
+        secureStorage: storage,
+        appConfig: config,
+      );
+
+      purchaseProvider.startNewPurchaseIntent(
+        product: const ProductEntity(
+          idProducto: 99,
+          producto: 'Pago de Luz CFE',
+          servicio: 'CFE',
+          precio: 0.0,
+          idServicio: 201,
+          tipoReferencia: 'n',
+          activo: true,
+          logoUrl: '',
+        ),
+        defaultNumeroCuenta: '8446981266341466',
+      );
+
+      addTearDown(() {
+        authProvider.dispose();
+        purchaseProvider.dispose();
+        dioClient.dispose();
+      });
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<AppConfig>.value(value: config),
+            ChangeNotifierProvider<AuthSessionProvider>.value(
+              value: authProvider,
+            ),
+            ChangeNotifierProvider<PurchaseProvider>.value(
+              value: purchaseProvider,
+            ),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: const Scaffold(
+              body: PurchaseModalSheet(),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      final phoneField = tester.widget<TextFormField>(
+        find.byKey(const Key('purchase_phone_field')),
+      );
+      final refFieldWidget = tester.widget<TextFormField>(
+        find.byKey(const Key('purchase_reference_field')),
+      );
+      expect(phoneField.enabled, isFalse);
+      expect(phoneField.controller?.text, equals('1111111111'));
+      expect(refFieldWidget.enabled, isTrue);
+
+      // Si intenta ingresar números, el formatter solo deja pasar letras
+      await tester.enterText(
+        find.byKey(const Key('purchase_reference_field')),
+        'REFERENCIA12345CFELUZVALIDA',
+      );
+      await tester.pump();
+      expect(
+        refFieldWidget.controller?.text,
+        equals('REFERENCIACFELUZVALIDA'),
+      );
+      expect(
+        find.textContaining('La referencia del servicio solo debe contener letras'),
+        findsNothing,
+      );
+      expect(tester.takeException(), isNull);
     },
   );
 
@@ -460,16 +582,41 @@ void main() {
       expect(find.text('2. Contacto (Correo y Teléfonos)'), findsOneWidget);
       expect(find.text('3. Domicilio del Titular'), findsNothing);
 
-      // Llenar Etapa 2 y avanzar a Etapa 3
+      // Llenar Etapa 2: la LADA se detecta automáticamente y no se puede editar
       await tester.enterText(
         find.byKey(const Key('reg_correo_field')),
         'juan.perez@outlook.com',
       );
+      final ladaInput = tester.widget<TextField>(
+        find.descendant(
+          of: find.byKey(const Key('reg_lada_field')),
+          matching: find.byType(TextField),
+        ),
+      );
+      expect(ladaInput.enabled, isFalse);
+      expect(ladaInput.readOnly, isTrue);
+
+      await tester.enterText(
+        find.byKey(const Key('reg_telefono_field')),
+        '4181234567',
+      );
+      await tester.pump();
+      expect(ladaInput.controller?.text, contains('LADA 418'));
+
+      await tester.enterText(
+        find.byKey(const Key('reg_telefono_field')),
+        '2125551234',
+      );
+      await tester.pump();
+      expect(ladaInput.controller?.text, contains('Estados Unidos'));
+
       await tester.enterText(
         find.byKey(const Key('reg_telefono_field')),
         '5512345678',
       );
       await tester.pump();
+      expect(ladaInput.controller?.text, contains('LADA 55'));
+
       await tester.ensureVisible(nextBtn);
       await tester.tap(nextBtn);
       await tester.pumpAndSettle();
@@ -484,15 +631,45 @@ void main() {
       expect(find.text('3. Domicilio del Titular'), findsOneWidget);
       expect(find.text('4. Datos Laborales y Contraseña Segura'), findsNothing);
 
-      // Capturar CP 37800: autocompleta Guanajuato, Dolores Hidalgo y Colonia
+      // Capturar CP 37800: autocompleta y bloquea País, Estado y Municipio; deja Colonia y Calle editables
       final cpField = find.byKey(const Key('reg_cp_field'));
       await tester.ensureVisible(cpField);
       await tester.enterText(cpField, '37800');
       await tester.pumpAndSettle();
 
+      expect(find.text('México'), findsOneWidget);
       expect(find.text('Guanajuato'), findsOneWidget);
       expect(find.text('Dolores Hidalgo'), findsOneWidget);
       expect(find.byKey(const Key('reg_colonia_field')), findsOneWidget);
+
+      final paisDropdown = tester.widget<DropdownButton<String>>(
+        find.descendant(
+          of: find.byKey(const Key('reg_pais_field')),
+          matching: find.byType(DropdownButton<String>),
+        ),
+      );
+      final estadoDropdown = tester.widget<DropdownButton<String>>(
+        find.descendant(
+          of: find.byKey(const Key('reg_estado_field')),
+          matching: find.byType(DropdownButton<String>),
+        ),
+      );
+      final municipioDropdown = tester.widget<DropdownButton<String>>(
+        find.descendant(
+          of: find.byKey(const Key('reg_municipio_field')),
+          matching: find.byType(DropdownButton<String>),
+        ),
+      );
+      final coloniaDropdown = tester.widget<DropdownButton<String>>(
+        find.descendant(
+          of: find.byKey(const Key('reg_colonia_field')),
+          matching: find.byType(DropdownButton<String>),
+        ),
+      );
+      expect(paisDropdown.onChanged, isNull);
+      expect(estadoDropdown.onChanged, isNull);
+      expect(municipioDropdown.onChanged, isNull);
+      expect(coloniaDropdown.onChanged, isNotNull);
 
       // Escribir Calle libre y No. Exterior y avanzar a Etapa 4
       final calleField = find.byKey(const Key('reg_calle_field'));

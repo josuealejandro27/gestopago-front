@@ -255,7 +255,12 @@ class ProcessPurchaseUseCase {
         message: 'El producto seleccionado no se encuentra disponible.',
       );
     }
-    if ((params.monto - product.precio).abs() > 0.001) {
+    if (params.monto <= 0) {
+      throw const ValidationApiException(
+        message: 'El monto a pagar debe ser mayor a 0.00.',
+      );
+    }
+    if (product.precio > 0 && (params.monto - product.precio).abs() > 0.001) {
       throw const ValidationApiException(
         message: 'El monto a pagar no coincide con el precio oficial del catálogo.',
       );
@@ -267,10 +272,16 @@ class ProcessPurchaseUseCase {
       throw ValidationApiException(message: accErr);
     }
 
-    final refErr = InputValidators.validatePaymentReference(
-      params.referencia,
-      tipoReferencia: product.tipoReferencia,
-    );
+    final refErr = product.isRecargaTelefonica
+        ? InputValidators.validatePhone10Digits(
+            params.referencia,
+            fieldName: 'El número telefónico',
+          )
+        : InputValidators.validateServiceReferenceLetters(
+            params.referencia,
+            minLength: product.serviceReferenceMinLength,
+            maxLength: product.serviceReferenceMaxLength,
+          );
     if (refErr != null) {
       throw ValidationApiException(message: refErr);
     }

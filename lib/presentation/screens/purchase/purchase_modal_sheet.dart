@@ -34,10 +34,14 @@ class PurchaseModalSheet extends StatefulWidget {
 }
 
 class _PurchaseModalSheetState extends State<PurchaseModalSheet> {
+  static const String _lockedServicePhone = '1111111111';
+  static const String _lockedRechargeReference = '111111111111111';
+
   final _formKey = GlobalKey<FormState>();
   final _otpFormKey = GlobalKey<FormState>();
 
   late final TextEditingController _cuentaCtrl;
+  final _telefonoCtrl = TextEditingController();
   final _referenciaCtrl = TextEditingController();
   final _pinCtrl = TextEditingController();
   final _otpCtrl = TextEditingController();
@@ -58,6 +62,14 @@ class _PurchaseModalSheetState extends State<PurchaseModalSheet> {
                 ? auth.cuentas.where((c) => c.is16NumericDigits).first.numeroCuenta
                 : ''));
     _cuentaCtrl = TextEditingController(text: cuentaDefault);
+    final isRecarga = purchase.selectedProduct?.isRecargaTelefonica ?? false;
+    if (isRecarga) {
+      _telefonoCtrl.text = '';
+      _referenciaCtrl.text = _lockedRechargeReference;
+    } else {
+      _telefonoCtrl.text = _lockedServicePhone;
+      _referenciaCtrl.text = '';
+    }
     if ((purchase.selectedProduct?.precio ?? 0) > 0) {
       _montoCtrl.text = purchase.selectedProduct!.precio.toStringAsFixed(2);
     }
@@ -66,6 +78,7 @@ class _PurchaseModalSheetState extends State<PurchaseModalSheet> {
   @override
   void dispose() {
     _cuentaCtrl.dispose();
+    _telefonoCtrl.dispose();
     _referenciaCtrl.dispose();
     _pinCtrl.dispose();
     _otpCtrl.dispose();
@@ -81,10 +94,13 @@ class _PurchaseModalSheetState extends State<PurchaseModalSheet> {
     final customMonto = (purchase.selectedProduct?.precio ?? 0) <= 0
         ? double.tryParse(_montoCtrl.text.trim())
         : null;
+    final isRecarga = purchase.selectedProduct?.isRecargaTelefonica ?? false;
+    final efectivoReferencia =
+        isRecarga ? _telefonoCtrl.text.trim() : _referenciaCtrl.text.trim();
 
     await purchase.initiatePurchase2faChallenge(
       numeroCuenta: _cuentaCtrl.text.trim(),
-      referencia: _referenciaCtrl.text.trim(),
+      referencia: efectivoReferencia,
       pin: _pinCtrl.text,
       upc: null,
       customMonto: customMonto,
@@ -362,6 +378,7 @@ class _PurchaseModalSheetState extends State<PurchaseModalSheet> {
     AuthSessionProvider auth,
   ) {
     final product = purchase.selectedProduct!;
+    final isRecarga = product.isRecargaTelefonica;
     final numericAccounts =
         auth.cuentas.where((c) => c.is16NumericDigits).toList();
 
@@ -451,23 +468,81 @@ class _PurchaseModalSheetState extends State<PurchaseModalSheet> {
           const SizedBox(height: 14),
 
           TextFormField(
+            key: const Key('purchase_phone_field'),
+            controller: _telefonoCtrl,
+            enabled: isRecarga,
+            readOnly: !isRecarga,
+            keyboardType: TextInputType.phone,
+            inputFormatters: AppInputFormatters.digitsOnly(maxLength: 10),
+            decoration: InputDecoration(
+              labelText: isRecarga
+                  ? 'Número de Teléfono (10 dígitos) *'
+                  : 'Número de Teléfono (Automático)',
+              hintText: isRecarga ? 'Ej. 5512345678' : '1111111111',
+              prefixIcon: const Icon(Icons.phone_iphone_rounded),
+              suffixIcon: isRecarga
+                  ? null
+                  : const Icon(
+                      Icons.lock_outline_rounded,
+                      size: 18,
+                      color: AppTheme.textSecondary,
+                    ),
+              filled: !isRecarga,
+              fillColor: isRecarga ? null : const Color(0xFFF1F5F9),
+              helperText: isRecarga
+                  ? 'Ingresa los 10 dígitos del número celular a recargar.'
+                  : 'Fijo en 1111111111 para pago de servicios (no editable).',
+              helperMaxLines: 2,
+            ),
+            validator: isRecarga
+                ? (val) => InputValidators.validatePhone10Digits(
+                      val,
+                      fieldName: 'El número telefónico',
+                    )
+                : null,
+          ),
+          const SizedBox(height: 14),
+
+          TextFormField(
             key: const Key('purchase_reference_field'),
             controller: _referenciaCtrl,
-            keyboardType: (product.tipoReferencia.toLowerCase() == 't' ||
-                    product.tipoReferencia.toLowerCase() == 'n')
-                ? TextInputType.number
-                : TextInputType.text,
-            inputFormatters:
-                AppInputFormatters.referenceByType(product.tipoReferencia),
+            enabled: !isRecarga,
+            readOnly: isRecarga,
+            keyboardType: TextInputType.text,
+            inputFormatters: isRecarga
+                ? null
+                : AppInputFormatters.serviceReferenceLettersOnly(
+                    maxLength: product.serviceReferenceMaxLength,
+                  ),
             decoration: InputDecoration(
-              labelText: '${product.etiquetaTipoReferencia} *',
-              hintText: product.hintReferencia,
-              prefixIcon: const Icon(Icons.phone_iphone_rounded),
+              labelText: isRecarga
+                  ? 'Referencia del Servicio (Automática)'
+                  : '${product.serviceReferenceLabel} *',
+              hintText: isRecarga
+                  ? _lockedRechargeReference
+                  : product.serviceReferenceHint,
+              prefixIcon: const Icon(Icons.receipt_long_outlined),
+              suffixIcon: isRecarga
+                  ? const Icon(
+                      Icons.lock_outline_rounded,
+                      size: 18,
+                      color: AppTheme.textSecondary,
+                    )
+                  : null,
+              filled: isRecarga,
+              fillColor: isRecarga ? const Color(0xFFF1F5F9) : null,
+              helperText: isRecarga
+                  ? 'Rellenada automáticamente con unos para recargas (no editable).'
+                  : 'Solo letras A-Z (sin números ni espacios), entre ${product.serviceReferenceMinLength} y ${product.serviceReferenceMaxLength} caracteres.',
+              helperMaxLines: 2,
             ),
-            validator: (val) => InputValidators.validatePaymentReference(
-              val,
-              tipoReferencia: product.tipoReferencia,
-            ),
+            validator: isRecarga
+                ? null
+                : (val) => InputValidators.validateServiceReferenceLetters(
+                      val,
+                      minLength: product.serviceReferenceMinLength,
+                      maxLength: product.serviceReferenceMaxLength,
+                    ),
           ),
           if (product.showAyuda) ...[
             const SizedBox(height: 6),

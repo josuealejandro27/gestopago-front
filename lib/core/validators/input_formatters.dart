@@ -74,6 +74,16 @@ class AppInputFormatters {
     ];
   }
 
+  /// Permite exclusivamente letras ASCII A-Z (sin números ni espacios) para referencia de servicios.
+  static List<TextInputFormatter> serviceReferenceLettersOnly({
+    int maxLength = 36,
+  }) {
+    return [
+      FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z]')),
+      LengthLimitingTextInputFormatter(maxLength),
+    ];
+  }
+
   /// Impide espacios en blanco (para correo electrónico, contraseña, cuenta, OTP).
   static List<TextInputFormatter> noSpaces({int maxLength = 100}) {
     return [

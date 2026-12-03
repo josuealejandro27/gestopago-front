@@ -63,6 +63,86 @@ class ProductEntity extends Equatable {
     return 'Ej. REF-2026-001 (4 a 100 caracteres)';
   }
 
+  /// Longitud mínima requerida para referencias de pago de servicios (solo letras).
+  int get serviceReferenceMinLength => 15;
+
+  /// Longitud máxima adaptativa según la categoría/nombre del servicio (entre 15 y 36 letras).
+  int get serviceReferenceMaxLength {
+    final text = '$servicio $producto'.toLowerCase();
+    if (text.contains('cfe') ||
+        text.contains('luz') ||
+        text.contains('electric')) {
+      return 30;
+    }
+    if (text.contains('agua') ||
+        text.contains('sacmex') ||
+        text.contains('siapa') ||
+        text.contains('japac') ||
+        text.contains('interapas') ||
+        text.contains('cespt') ||
+        text.contains('sadm')) {
+      return 25;
+    }
+    if (text.contains('gas') ||
+        text.contains('naturgy') ||
+        text.contains('engie')) {
+      return 28;
+    }
+    if (text.contains('izzi') ||
+        text.contains('totalplay') ||
+        text.contains('sky') ||
+        text.contains('dish') ||
+        text.contains('megacable') ||
+        text.contains('telmex') ||
+        text.contains('cable') ||
+        text.contains('internet') ||
+        text.contains('infinitum')) {
+      return 32;
+    }
+    return 36;
+  }
+
+  /// Etiqueta descriptiva para la referencia de pago de servicios según el servicio.
+  String get serviceReferenceLabel {
+    final text = '$servicio $producto'.toLowerCase();
+    final maxLen = serviceReferenceMaxLength;
+    if (text.contains('cfe') ||
+        text.contains('luz') ||
+        text.contains('electric')) {
+      return 'Referencia de Luz / CFE (15 a $maxLen letras)';
+    }
+    if (text.contains('agua') ||
+        text.contains('sacmex') ||
+        text.contains('siapa') ||
+        text.contains('japac') ||
+        text.contains('interapas') ||
+        text.contains('cespt') ||
+        text.contains('sadm')) {
+      return 'Referencia de Agua (15 a $maxLen letras)';
+    }
+    if (text.contains('gas') ||
+        text.contains('naturgy') ||
+        text.contains('engie')) {
+      return 'Referencia de Gas (15 a $maxLen letras)';
+    }
+    if (text.contains('izzi') ||
+        text.contains('totalplay') ||
+        text.contains('sky') ||
+        text.contains('dish') ||
+        text.contains('megacable') ||
+        text.contains('telmex') ||
+        text.contains('cable') ||
+        text.contains('internet') ||
+        text.contains('infinitum')) {
+      return 'Referencia de Internet / TV (15 a $maxLen letras)';
+    }
+    return 'Referencia de $servicio (15 a $maxLen letras)';
+  }
+
+  /// Ayuda contextual para la referencia de pago de servicios (solo letras).
+  String get serviceReferenceHint =>
+      'Solo letras (mín. $serviceReferenceMinLength, máx. $serviceReferenceMaxLength caracteres)';
+
   /// Indicador operativo `bandera` requerido en `PagoRequest`.
   String get banderaOperativa {
     final t = tipoReferencia.trim().toUpperCase();

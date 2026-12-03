@@ -264,6 +264,80 @@ void main() {
     );
 
     test(
+      'Referencia de servicio (solo letras entre 15 y 36 caracteres según servicio)',
+      () {
+        expect(
+          InputValidators.validateServiceReferenceLetters(
+            'REFERENCIALUZCFESINNUMEROS',
+            minLength: 15,
+            maxLength: 30,
+          ),
+          isNull,
+        );
+        expect(
+          InputValidators.validateServiceReferenceLetters(
+            'CORTA',
+            minLength: 15,
+            maxLength: 30,
+          ),
+          isNotNull,
+        );
+        expect(
+          InputValidators.validateServiceReferenceLetters(
+            'REFERENCIACON123NUMEROS',
+            minLength: 15,
+            maxLength: 30,
+          ),
+          isNotNull,
+        );
+        expect(
+          InputValidators.validateServiceReferenceLetters(
+            'REFERENCIAMUYLARGAQUEEXCEDETREINTACARACTERES',
+            minLength: 15,
+            maxLength: 30,
+          ),
+          isNotNull,
+        );
+      },
+    );
+
+    test(
+      'Detección automática de LADA por prefijo telefónico (México, EE.UU. e internacional)',
+      () {
+        final mxDolores = MexicoGeographyData.detectLadaFromPhone('4181234567');
+        expect(mxDolores, isNotNull);
+        expect(mxDolores!.lada, 52);
+        expect(mxDolores.country, 'México');
+        expect(mxDolores.displayLabel, contains('418'));
+
+        final mxSanFelipe = MexicoGeographyData.detectLadaFromPhone('4281234567');
+        expect(mxSanFelipe, isNotNull);
+        expect(mxSanFelipe!.lada, 52);
+        expect(mxSanFelipe.displayLabel, contains('428'));
+
+        final mxCdmx = MexicoGeographyData.detectLadaFromPhone('5512345678');
+        expect(mxCdmx, isNotNull);
+        expect(mxCdmx!.lada, 52);
+        expect(mxCdmx.displayLabel, contains('55'));
+
+        final usNy = MexicoGeographyData.detectLadaFromPhone('2125551234');
+        expect(usNy, isNotNull);
+        expect(usNy!.lada, 1);
+        expect(usNy.country, 'Estados Unidos');
+
+        final es = MexicoGeographyData.detectLadaFromPhone('3461234567');
+        expect(es, isNotNull);
+        expect(es!.lada, 34);
+        expect(es.country, 'España');
+
+        final co = MexicoGeographyData.detectLadaFromPhone('5730012345');
+        expect(co, isNotNull);
+        expect(co!.lada, 57);
+        expect(co.country, 'Colombia');
+      },
+    );
+
+    test(
       'Catálogo de rango de ingreso mensual aumenta en incrementos de 5,000 MXN',
       () {
         expect(MexicoGeographyData.rangosIngresoMensual.length, 7);
